@@ -13,7 +13,6 @@ It shows only a hand-picked list of food places on a map, and checks each one's 
 **Private by design.** Sign-ups are off: the people who may sign in are added by hand in the database dashboard, and row-level security keeps everything else out. No ads, no analytics.
 
 - Product rules and the version history: [`SPEC.md`](SPEC.md)
-- Rules for contributors and AI agents: [`AGENTS.md`](AGENTS.md)
 
 > The screenshots below show the real interface with **made-up places and people**. They were taken from the real app's components fed with sample data, so nothing in them is real. Map data © Google.
 

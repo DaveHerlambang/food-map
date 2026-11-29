@@ -39,6 +39,9 @@ yarn-error.log*
 # supabase: migrations and seed stay local (seed.sql contains a user UID)
 /supabase/
 
+# instructions for AI agents stay on the owner's machine
+/AGENTS.md
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
