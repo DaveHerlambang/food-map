@@ -39,8 +39,9 @@ The map shows only our own pins, centered on Surabaya. Not a native app: it runs
 
 ## Documentation
 
-- `README.md` is the public overview of the app: what it does, how it is built, how to run the checks. It stays general: no names, no places or locations of the owners, no mention of who the app is for.
-- `docs/screenshots/` holds the README's screenshots. They show the real interface (the real map, pins, receipt and sheet components) filled with made-up places and people, never real data. Retake them when the look changes.
+- `README.md` is the public overview of the app: what it does, a tour of every screen with a screenshot and what it is for, how it is built, how to run the checks. It stays general: no places or locations of the owners, no mention of who the app is for, and no names except the copyright holder in the License line.
+- `LICENSE` is MIT, in the owner's name (the one place the owner's name appears; see `AGENTS.md`).
+- `docs/screenshots/` (`mobile/` and `web/`) holds the README's screenshots. They show the real interface (the real map, pins, receipt, sheet and drawer components) filled with made-up places and people, never real data. Retake them when the look changes. The sign-in and splash screens are left out on purpose: their text hints at who the app is for.
 
 ## Configuration
 
@@ -94,3 +95,4 @@ Rules:
 | 0.8.1 | 2026-11-25 | Splash screen: the sign-in receipt (name, barcode, SELAMAT MAKAN) on asphalt, as the iPhone's start-up picture at every screen size and as the loading screen while the map loads, with the barcode scanning |
 | 0.8.2 | 2026-11-25 | README rewritten as a public overview with screenshots (web and phone, taken from the real interface with made-up places and people); a pile of pins on phones now counts at its drawn size, so it never covers a neighbouring pin |
 | 0.8.3 | 2026-11-29 | "Open in Google Maps" shows the place (its card, or a pin for a place added by hand) instead of starting directions, so you choose the starting point and travel mode in Google Maps |
+| 0.8.4 | 2026-11-29 | README rewritten with a tour of every screen (what each one is for, with 19 screenshots of the real interface and made-up data); MIT license in the owner's name |
