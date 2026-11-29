@@ -1,7 +1,6 @@
 import { formatKm } from "@/lib/geo"
 import { DAY, formatClock, type OpenState } from "@/lib/hours"
 import type { Pin } from "./pins"
-import type { Place } from "./types"
 
 const DAY_NAMES = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
 
@@ -96,10 +95,3 @@ export function receiptDate(d: Date): string {
 /** "22:04" for a Date in the device's time zone. */
 export const clock = (d: Date) =>
   `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
-
-/** Google Maps deep link: opens turn-by-turn in the Maps app, no Directions API cost. */
-export function mapsDirectionsUrl(place: Pick<Place, "lat" | "lng" | "googlePlaceId">): string {
-  const params = new URLSearchParams({ api: "1", destination: `${place.lat},${place.lng}` })
-  if (place.googlePlaceId) params.set("destination_place_id", place.googlePlaceId)
-  return `https://www.google.com/maps/dir/?${params}`
-}

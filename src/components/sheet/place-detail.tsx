@@ -1,11 +1,12 @@
 "use client"
 
-import { Bookmark, Check, Navigation, Pencil, X } from "lucide-react"
+import { Bookmark, Check, MapPin, Pencil, X } from "lucide-react"
 import { cn } from "cn"
 import { Barcode, KV, Rule, StatusText } from "@/components/receipt/receipt"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { DAY, formatClock, hoursForDay } from "@/lib/hours"
-import { clock, mapsDirectionsUrl, pinStatus, receiptKm } from "@/lib/places/format"
+import { mapsPlaceUrl } from "@/lib/maps-url"
+import { clock, pinStatus, receiptKm } from "@/lib/places/format"
 import type { Pin } from "@/lib/places/pins"
 import type { Person, PlaceStatus } from "@/lib/places/types"
 import { dollars, formatPriceRange } from "@/lib/price"
@@ -65,12 +66,12 @@ export function PlaceHeader({
 
       <div className="flex gap-1.5">
         <a
-          href={mapsDirectionsUrl(place)}
+          href={mapsPlaceUrl(place)}
           target="_blank"
           rel="noopener noreferrer"
           className={cn(buttonVariants(), "h-12 flex-1 text-xs")}
         >
-          <Navigation /> Open in Google Maps
+          <MapPin /> Open in Google Maps
         </a>
         <Button
           variant="outline"
