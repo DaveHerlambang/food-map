@@ -1,20 +1,96 @@
 # Food Map
 
+[![Next.js](https://img.shields.io/badge/Next.js-000?logo=nextdotjs&logoColor=fff)](https://nextjs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=fff)](https://www.typescriptlang.org)
+[![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?logo=supabase&logoColor=fff)](https://supabase.com)
+[![Google Maps Platform](https://img.shields.io/badge/Google%20Maps%20Platform-4285F4?logo=googlemaps&logoColor=fff)](https://developers.google.com/maps)
+[![Platforms](https://img.shields.io/badge/platforms-web%20%C2%B7%20iOS%20%C2%B7%20Android%20%28installable%29-555)](#signing-in-and-installing)
+[![License: MIT](https://img.shields.io/badge/license-MIT-97ca00)](LICENSE)
+
 A mobile-first web app that answers one question late at night: **which of the places I've curated are open right now (or at a time I choose), and how far are they?**
 
-It shows only a hand-picked list of food places on a map, and checks each one's opening hours against *when you would arrive*, not just the current time. It is built to feel like a cashier's receipt: every place is a tiny receipt on the map, and every screen is paper and ink.
+It shows only a hand-picked list of food places on a map, and checks each one's opening hours against *when you would arrive*, not just the current time. It is built to feel like a cashier's receipt: every place is a tiny receipt on the map, and every screen is paper and ink. It is private by design: sign-ups are off, the people who may sign in are added by hand in the database dashboard, and row-level security keeps everyone else out. No ads, no analytics.
+
+## Demo
 
 <p align="center">
-  <img src="docs/screenshots/web/map.webp" alt="Food Map in a wide browser window: the receipt panel with the list of places on the left, the map with a mini receipt for every place on the right" width="68%">
+  <img src="docs/demos/time-web.gif" width="62%" alt="Wide layout: the time buttons NOW, 18:00, 22:00 and 00:00 are pressed in turn; each time the pins on the map change colour or step back, the count of open places changes from 11 to 6 and back, and the list is re-ordered">
   &nbsp;
-  <img src="docs/screenshots/mobile/map.webp" alt="Food Map on a phone: the map with stacks of receipts where pins would overlap, and the sheet with the time buttons below" width="24%">
+  <img src="docs/demos/time-phone.gif" width="28%" alt="Phone layout: the same time buttons pressed in turn, with stacks of receipts on the map changing their open counts, then a tap on a stack zooms in on the places inside it">
 </p>
+<p align="center"><sub><b>Open at arrival.</b> Pick a time and every place is checked against when you would <i>arrive</i>: the pins, the stacks, the count and the list all follow.</sub></p>
 
-**Private by design.** Sign-ups are off: the people who may sign in are added by hand in the database dashboard, and row-level security keeps everything else out. No ads, no analytics.
+<sub>The clips are recorded from the app's real screens with sample data (made-up places and people) and a fixed clock (Wednesday 21:30), so they look the same every time. The phone clips are the same web app in a phone-size window. Map data © Google.</sub>
 
-- Product rules and the version history: [`SPEC.md`](SPEC.md)
+## Why it exists
 
-> The screenshots below show the real interface with **made-up places and people**. They were taken from the real app's components fed with sample data, so nothing in them is real. Map data © Google.
+Choosing where to eat after dark sounds trivial, but a plain list of places and a map each solve only half of it. These are the problems that kept coming up, and what the app does about each.
+
+| The problem | What the app does |
+|---|---|
+| A shortlist of places lives in a notes app or a saved list, with no hours next to it. Every choice starts with checking each place by hand. | Every place is on one map with its closing time printed on its pin, and the list is ordered by distance with the open or closed state on every row. |
+| "Open now" is not the real question. What matters is whether the place will be open when you *get there*, and for long enough to actually eat. | Open state is judged at **arrival** (the chosen time plus an estimated trip), and a place counts as open only if it stays open for your whole stay (45 minutes by default). Any time can be picked, not only now. |
+| Hours are fiddly: they differ by weekday, a place may close at 01:00 and not at 23:00, and a closing time after midnight belongs to the day before. | Hours are stored as minute-of-week intervals, which makes "open at this moment, for this long?" a plain comparison, past midnight and across the week's end. Google's data is refreshed automatically, and an editor lets you correct a place whose hours you know better. |
+| Not everything is on Google: street stalls, a pin in the wrong spot, a place with no hours listed at all. | A place can be added by hand with its own pin and hours. When hours are unknown the pin says so (**HOURS ?**) instead of guessing, and hours you set yourself are never overwritten by a refresh. |
+| How far a place is depends on where you are starting from, which is not always where you are standing. | Distances come from your GPS position or from saved starting points (home, work, …), each with its own icon, with a rough trip time. |
+| A list that more than one person keeps gets muddled: whose opinion is this, and what happened to my note? | Each member has their own stars and note on a place, can read the others', and can change only their own. Being visited or still on the wishlist is shared. |
+| A small personal tool should not cost money or keep your data hostage. | It is designed to stay inside the free tiers of its services, and everything you saved can be exported as one JSON file. |
+
+## What this project shows
+
+- **Spec first.** Product rules, the roadmap, the versioning policy and every release live in [`SPEC.md`](SPEC.md), and each release is a `release/x.y.z` branch.
+- **A real data model, not a demo.** Opening hours are stored as minute-of-week intervals, so "is it open at this moment, for this long?" is a plain comparison that works past midnight and across the week's end. Open state is judged at *arrival*, from the chosen time plus an estimated trip.
+- **Security and cost by design.** Only members can read or write (row-level security in Postgres); every route and server action checks membership before doing anything that costs money; Google keys used on the server never reach the browser; the daily job is authenticated with a constant-time secret check and refreshes at most a few places per run, so the free tiers hold.
+- **Tested logic.** The pure parts (opening hours, the hours editor, filters, distance, prices, pin clustering, tags, export, links, cron authentication, refresh rules) are separate modules with their own `node:test` suites, run with `npm test`.
+- **One codebase, phone and desktop.** A bottom sheet on phones and a receipt panel beside the map on wide screens, an installable home screen app with start-up screens for iPhone, and a map that groups overlapping pins by what is actually drawn.
+- **Interaction craft.** Controls have accessible names, choices are radio groups, status and error messages are live regions, drawers and menus are keyboard-operable, and animation respects reduced motion.
+
+## More demos
+
+### The place receipt
+
+<p align="center">
+  <img src="docs/demos/place-web.gif" width="62%" alt="Wide layout: a click on a pin opens its receipt in the side panel, which scrolls through the status, price, hours, and both members' ratings and notes">
+  &nbsp;
+  <img src="docs/demos/place-phone.gif" width="28%" alt="Phone layout: a tap on a pin shows the place in the sheet, a swipe pulls the sheet up, and it scrolls through the status, price, hours, and both members' ratings and notes">
+</p>
+<p align="center"><sub>One place on one receipt: whether it is open when you arrive, the distance, the price and Google's range, the hours that day, and each member's own stars and note.</sub></p>
+
+### Ratings and notes
+
+<p align="center">
+  <img src="docs/demos/rating-web.gif" width="62%" alt="Wide layout: the edit form opens for a place that is still on the wishlist, the status is switched to visited, which reveals the rating; four stars are chosen and a note is typed, and closing the form leaves the place unchanged">
+  &nbsp;
+  <img src="docs/demos/rating-phone.gif" width="28%" alt="Phone layout: the edit form opens for a place on the wishlist, the status is switched to visited, four stars are chosen and a note is typed; closing the form leaves the place unchanged">
+</p>
+<p align="center"><sub>Each member rates and writes a note of their own; the stars appear once a place is marked visited, and a note can be written before that. In these clips nothing is saved: the form is closed instead.</sub></p>
+
+### Filters
+
+<p align="center">
+  <img src="docs/demos/filters-web.gif" width="62%" alt="Wide layout: the filters open, Open only and the lowest price level are chosen, and after Done the map and the list show only the places that match">
+  &nbsp;
+  <img src="docs/demos/filters-phone.gif" width="28%" alt="Phone layout: the filters sheet opens, Open only and the lowest price level are chosen, and after Done only the matching pins stay on the map">
+</p>
+<p align="center"><sub>Open only, how long you want to stay, visited or wishlist, price and tags. The count of matches updates and the choice lives in the address, so a link keeps it.</sub></p>
+
+### Starting point
+
+<p align="center">
+  <img src="docs/demos/from-web.gif" width="62%" alt="Wide layout: the starting point is switched from Office to Home; the stamp on the map moves and every distance in the list changes">
+  &nbsp;
+  <img src="docs/demos/from-phone.gif" width="28%" alt="Phone layout: the starting point is switched from Office to Home; the stamp on the map moves and the nearest place changes">
+</p>
+<p align="center"><sub>Distances are measured from your GPS position or a saved location with its own icon. The chosen one is printed on the map as a stamp.</sub></p>
+
+### Opening hours you set yourself
+
+<p align="center">
+  <img src="docs/demos/hours-web.gif" width="62%" alt="Wide layout: the hours editor opens from a place, Sunday is switched off, and the editor scrolls down to the summary that reads back the week; closing the editor leaves the place unchanged">
+  &nbsp;
+  <img src="docs/demos/hours-phone.gif" width="28%" alt="Phone layout: the sheet is pulled up and the hours editor opens, Sunday is switched off, and the editor scrolls down to the summary that reads back the week; closing it leaves the place unchanged">
+</p>
+<p align="center"><sub>Usual hours, the days a place opens, and days that differ, with a plain-language summary of the week. In these clips nothing is saved: the editor is closed instead.</sub></p>
 
 ## Features at a glance
 
@@ -34,6 +110,8 @@ It shows only a hand-picked list of food places on a map, and checks each one's 
 | **Export** | Everything you have saved, in one JSON file. |
 
 ## A tour
+
+> The screenshots below show the real interface with **made-up places and people**. They were taken from the real app's components fed with sample data, so nothing in them is real. Map data © Google.
 
 ### The map
 

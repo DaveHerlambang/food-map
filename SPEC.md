@@ -39,8 +39,9 @@ The map shows only our own pins, centered on Surabaya. Not a native app: it runs
 
 ## Documentation
 
-- `README.md` is the public overview of the app: what it does, a tour of every screen with a screenshot and what it is for, how it is built, how to run the checks. It stays general: no places or locations of the owners, no mention of who the app is for, and no names except the copyright holder in the License line.
+- `README.md` is the public overview of the app: what it does, demo clips, a tour of every screen with a screenshot and what it is for, how it is built, how to run the checks. It stays general: no places or locations of the owners, no mention of who the app is for, and no names except the copyright holder in the License line.
 - `LICENSE` is MIT, in the owner's name (the one place the owner's name appears).
+- `docs/demos/` holds the README's demo clips: six features (open at arrival, the place receipt, ratings and notes, filters, starting point, the hours editor), each as a wide-layout clip (1280×720 window) and a phone clip (390×844 window of the same web app). They are recorded from the real interface with sample data (made-up places and people) and a fixed clock, never from a real account, and show no e-mail address or other personal data. Each is under 1 MB (about 9 MB in all), so the README stays quick to open; re-record them when a flow or the look changes. The clips that would change something (saving hours, or a rating and note) are cut before the save.
 - `docs/screenshots/` (`mobile/` and `web/`) holds the README's screenshots. They show the real interface (the real map, pins, receipt, sheet and drawer components) filled with made-up places and people, never real data. Retake them when the look changes. The sign-in and splash screens are left out on purpose: their text hints at who the app is for.
 
 ## Configuration
@@ -97,3 +98,4 @@ Rules:
 | 0.8.3 | 2026-11-29 | "Open in Google Maps" shows the place (its card, or a pin for a place added by hand) instead of starting directions, so you choose the starting point and travel mode in Google Maps |
 | 0.8.4 | 2026-11-29 | README rewritten with a tour of every screen (what each one is for, with 19 screenshots of the real interface and made-up data); MIT license in the owner's name |
 | 0.8.5 | 2026-11-29 | The agent instructions file (`AGENTS.md`) is no longer part of the repository: it stays on the owner's machine and is git-ignored; README and SPEC no longer link to it |
+| 0.8.6 | 2026-12-06 | README: badges, a hero demo, a "Why it exists" section (the problems and what the app does about them), a "What this project shows" section for reviewers, and a demo clip for each of six features (open at arrival, the place receipt, ratings and notes, filters, starting point, the hours editor), each in a wide-layout and a phone version, recorded from the real interface with sample data |
