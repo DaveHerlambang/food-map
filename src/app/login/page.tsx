@@ -1,10 +1,12 @@
 import { Barcode, ReceiptCard, Rule } from "@/components/receipt/receipt"
+import { ViceBackdrop } from "@/components/vice/vice-backdrop"
 import { LoginForm } from "./login-form"
 
 export default function LoginPage() {
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-map px-4 py-10 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
-      <ReceiptCard>
+    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-map px-4 py-10 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+      <ViceBackdrop />
+      <ReceiptCard className="relative z-10">
         <div className="text-center">
           <h1 className="text-xl font-bold tracking-[0.16em]">FOOD MAP</h1>
           <p className="mt-1 text-[11px] tracking-[0.12em] text-ink-muted">A TABLE FOR TWO · MEMBERS ONLY</p>

@@ -142,9 +142,31 @@
   --chrome-hover: #2f3555;
   --pin-dim: #8a90ac;
   --pin-dim-border: #4a5070;
+  /* the made-up map behind the sign-in card (Vice Night) */
+  --vm-land: #232842;
+  --vm-block: #2f3558;
+  --vm-block-2: #292f50;
+  --vm-park: #1f4d54;
+  --vm-water: #17566a;
+  --vm-shore: #2a8fa0;
+  --vm-casing: #1b1f36;
+  --vm-highway: #e5639a;
+  --vm-arterial: #4a5282;
+  --vm-route: #3fd0b4;
+  --vm-blip-ring: #fff;
+  --vm-blip: #262b45;
 }
 :root[data-look="vice"][data-map-theme="light"] {
   --map: #c8cddd; /* Vice Day land */
+  --vm-land: #d9dcec;
+  --vm-block: #bcc3e0;
+  --vm-block-2: #b0b8da;
+  --vm-park: #a8ddc9;
+  --vm-water: #86d3d6;
+  --vm-shore: #4fb7bd;
+  --vm-casing: #f0f1f9;
+  --vm-arterial: #f5f6fc;
+  --vm-route: #1e8f7e;
 }
 
 /* Vice: the receipt's solid ink fills (selected chips, "on" toggles, badges)
