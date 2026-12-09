@@ -106,6 +106,7 @@ Choosing where to eat after dark sounds trivial, but a plain list of places and 
 | **Filters** | Open only, how long you want to stay, visited or wishlist, price, tags. |
 | **Two layouts** | A bottom sheet on phones; a receipt panel beside the map on wide screens. |
 | **Light and dark map** | Both in the same receipt palette. |
+| **A game-map theme** | Switch on "Vice" in the menu: blips with a clock ring, quest cards, hearts for ratings, a day and a night map. |
 | **Installable** | Add it to the home screen to open full screen with a splash screen. |
 | **Export** | Everything you have saved, in one JSON file. |
 
@@ -250,6 +251,7 @@ Environment variables (names only; values live in `.env.local` and in Vercel):
 | Name | Used for |
 |---|---|
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `NEXT_PUBLIC_GOOGLE_MAP_ID` | the map in the browser |
+| `NEXT_PUBLIC_GOOGLE_MAP_ID_VICE` | the Vice theme's map (optional) |
 | `GOOGLE_PLACES_SERVER_KEY` | Places API calls from the server |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | database and login |
 | `SUPABASE_SECRET_KEY` | the daily cron only (bypasses row-level security) |

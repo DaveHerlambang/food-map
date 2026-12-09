@@ -8,6 +8,9 @@
  * Lime is too light to be text on paper: it only ever sits BEHIND ink.
  */
 
+/* Vice theme (game map): `vice:` styles apply while <html data-look="vice">. */
+@custom-variant vice (&:where([data-look="vice"], [data-look="vice"] *));
+
 @theme inline {
   /* receipt palette */
   --color-paper: var(--paper);
@@ -51,6 +54,7 @@
   --font-sans: var(--font-plex);
   --font-mono: var(--font-plex);
   --font-heading: var(--font-plex);
+  --font-display: var(--font-barlow); /* Vice theme titles and labels */
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -110,6 +114,66 @@
   --chrome-hover: var(--paper-2);
   --pin-dim: var(--ink-muted);
   --pin-dim-border: #9a9384;
+}
+
+/* Vice theme: a game map instead of a receipt. Set on <html data-look="vice">
+   by the menu (and the inline script on load). The receipt's tokens are swapped
+   for navy panels, white text, teal for open, sunset orange for closing soon
+   and hot pink for what is selected; light/dark still pick Vice Day or Night. */
+:root[data-look="vice"] {
+  --font-plex: var(--font-inter);
+  --paper: #262b45;
+  --paper-2: #2f3555;
+  --ink: #ffffff;
+  --ink-muted: #b7bdd8; /* 7.6:1 on the panel */
+  --rule: #434a70;
+  --asphalt: #1e2238;
+  --lime: #3fd0b4; /* open; text on it is navy */
+  --barbados: #ff9b42; /* closing soon; 6.7:1 on the panel */
+  --tint: #eea3c3;
+  --primary: #e5639a;
+  --primary-foreground: #1e2238;
+  --destructive: #ff8c98;
+  --input: #434a70;
+  --ring: #e5639a;
+  --map: #262b45; /* Vice Night land */
+  --chrome: #262b45;
+  --chrome-fg: #ffffff;
+  --chrome-hover: #2f3555;
+  --pin-dim: #8a90ac;
+  --pin-dim-border: #4a5070;
+}
+:root[data-look="vice"][data-map-theme="light"] {
+  --map: #c8cddd; /* Vice Day land */
+}
+
+/* Vice: the receipt's solid ink fills (selected chips, "on" toggles, badges)
+   become hot pink with navy text, ink outlines go quiet, and the lime
+   highlighter (teal here) keeps navy text. Unlayered, so they win over the
+   utilities; a component that wants otherwise uses `vice:!…`. */
+[data-look="vice"] .border-ink {
+  border-color: #434a70;
+}
+[data-look="vice"] .bg-ink {
+  background-color: #e5639a;
+  border-color: #e5639a;
+}
+[data-look="vice"] .text-paper {
+  color: #1e2238;
+}
+[data-look="vice"] .bg-lime {
+  color: #1e2238;
+}
+/* titles, buttons and bold labels in condensed caps; running text stays Inter */
+[data-look="vice"] :is(h1, h2, h3, button, mark, .font-bold) {
+  font-family: var(--font-barlow), sans-serif;
+}
+/* no torn paper: a hot-pink rule on top of every panel instead */
+[data-look="vice"] .zigzag-top {
+  background: linear-gradient(to bottom, transparent 6px, #e5639a 6px);
+}
+[data-look="vice"] .zigzag-bottom {
+  background: none;
 }
 
 /* Torn-paper edges. 12px teeth, 6px deep, always paper-colored. */

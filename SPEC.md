@@ -27,12 +27,14 @@ The map shows only our own pins, centered on Surabaya. Not a native app: it runs
 - Everything on the map can be exported from the menu as one JSON file (places with their hours, prices, tags and both people's ratings and notes; tags; saved starting points), as a backup kept outside the database.
 - A place is one Google place: adding one that is already on the list saves nothing, shows the existing one and says "Already on your list". Another branch of the same restaurant is a different Google place, so it is a different place.
 - UI language is English. Design is **Struk v2**: a cashier's receipt on a map (IBM Plex Mono, paper and ink, lime highlighter for open, Barbados red for closing soon). Controls on the map are borderless paper tiles (starting point, locate, and a menu holding light/dark, export and sign out). Map pins are tiny receipts: a header with the closing time, the name on paper, a footer line saying visited or wishlist, a torn bottom edge. On phones they are smaller (two lines, visited/wishlist as an icon before the name), the selected one stays full size, and pins that would overlap (measured by each pin's own size, so short names can sit closer) are piled into a little stack of receipts showing how many places it holds and how many are open; tapping it zooms in until they come apart.
+- A second look, the **Vice theme**, can be switched on in the menu (remembered per device): a game map instead of a receipt. Places are blips (a navy pin with a symbol picked from the place's tags; a ring that is the clock: full when open, a shrinking orange arc when closing soon, none when closed, dashed when the hours are unknown; a teal check for visited, a pink heart for wishlist), piles are round blips with a count, a saved starting point is a teal "safehouse" blip, and the selected place opens as a quest card (the initial of whose review leads, their hearts and note). Ratings show as hearts instead of stars. Marking a place visited shows a big gold "VISITED" banner for a moment, and adding a place shows a small "PLACE ADDED" toast. Panels are navy with a hot-pink rule, type is Barlow Condensed for titles and labels and Inter for text. It has its own Map ID, whose light and dark styles are Vice Day and Vice Night, picked by the same light/dark switch. Inspired by a game's map look; no game logos, artwork or fonts are used, and it is called "Vice" in the code and the app.
 
 ## Roadmap
 
 | Version | Contents |
 |---|---|
 | 0.8.0 | Home screen app (PWA), data export, error and not-found pages, clusters tightened on phones |
+| 0.9.0 | The Vice theme: a game-map look for the whole app, switched on in the menu |
 | 1.0.0 | Deployed to Vercel after 1–2 weeks of real use, with what that use turns up fixed |
 
 `1.0.0` is reached when: both members use it on their own phones for 1–2 weeks; every curated place is on the map with hours (from Google or set by hand); the daily cron has run on Vercel without errors; and no known bug loses or hides data.
@@ -51,6 +53,7 @@ Environment variables (names only; the values live in `.env.local` and in Vercel
 | Name | Used for |
 |---|---|
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `NEXT_PUBLIC_GOOGLE_MAP_ID` | the map in the browser |
+| `NEXT_PUBLIC_GOOGLE_MAP_ID_VICE` | the Vice theme's map (Vice Day and Vice Night styles); falls back to the receipt's Map ID when unset |
 | `GOOGLE_PLACES_SERVER_KEY` | Places API calls from the server |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | database and login |
 | `SUPABASE_SECRET_KEY` | the daily cron only (bypasses row-level security) |
@@ -99,3 +102,4 @@ Rules:
 | 0.8.4 | 2026-11-29 | README rewritten with a tour of every screen (what each one is for, with 19 screenshots of the real interface and made-up data); MIT license in the owner's name |
 | 0.8.5 | 2026-11-29 | The agent instructions file (`AGENTS.md`) is no longer part of the repository: it stays on the owner's machine and is git-ignored; README and SPEC no longer link to it |
 | 0.8.6 | 2026-12-06 | README: badges, a hero demo, a "Why it exists" section (the problems and what the app does about them), a "What this project shows" section for reviewers, and a demo clip for each of six features (open at arrival, the place receipt, ratings and notes, filters, starting point, the hours editor), each in a wide-layout and a phone version, recorded from the real interface with sample data |
+| 0.9.0 | 2026-12-09 | The Vice theme, switched on in the menu: its own map (Vice Day and Vice Night), blips with a clock ring and a visited or wishlist badge, round piles, safehouse blips for saved starting points, the selected place as a quest card, hearts for ratings, a VISITED banner and a PLACE ADDED toast after a save, navy panels with a hot-pink rule, condensed caps, and a themed sign-in page. The receipt look stays the default |

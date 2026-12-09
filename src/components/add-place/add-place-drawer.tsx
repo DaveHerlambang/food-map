@@ -12,7 +12,7 @@ import { Rule } from "@/components/receipt/receipt"
 import { PlaceSearch } from "@/components/search/place-search"
 import { addPlaceFromGoogle, type AddPlaceResult } from "@/lib/actions/places"
 
-type Added = Extract<AddPlaceResult, { ok: true }>
+type Added = Extract<AddPlaceResult, { ok: true }> & { name: string }
 
 /** Search Google → pick a result → it's pinned. Must be rendered inside <APIProvider>. */
 export function AddPlaceDrawer({
@@ -48,7 +48,7 @@ export function AddPlaceDrawer({
               const result = await addPlaceFromGoogle(s.placeId, token)
               if (!result.ok) return result.error
               onOpenChange(false)
-              onAdded(result)
+              onAdded({ ...result, name: s.main })
               return null
             }}
             emptyText="NO MATCH ON GOOGLE."

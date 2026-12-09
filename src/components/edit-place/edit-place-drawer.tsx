@@ -2,6 +2,7 @@
 
 import { LoaderCircle, Plus, Trash2 } from "lucide-react"
 import { cn } from "cn"
+import { Heart } from "@/components/vice/glyphs"
 import { useState, useTransition } from "react"
 import { Rule, SectionLabel } from "@/components/receipt/receipt"
 import { Button } from "@/components/ui/button"
@@ -20,6 +21,7 @@ export function EditPlaceDrawer({
   open,
   onOpenChange,
   onDeleted,
+  onSaved,
 }: {
   place: Place | undefined
   allTags: Tag[]
@@ -27,6 +29,8 @@ export function EditPlaceDrawer({
   open: boolean
   onOpenChange: (open: boolean) => void
   onDeleted: () => void
+  /** after a successful save; `visited` when this save marked it visited */
+  onSaved?: (saved: { visited: boolean; rated: boolean }) => void
 }) {
   return (
     <Drawer open={open} onOpenChange={onOpenChange} showSwipeHandle>
@@ -39,6 +43,7 @@ export function EditPlaceDrawer({
             userId={userId}
             onDone={() => onOpenChange(false)}
             onDeleted={onDeleted}
+            onSaved={onSaved}
           />
         )}
       </DrawerContent>
@@ -56,12 +61,14 @@ function EditForm({
   userId,
   onDone,
   onDeleted,
+  onSaved,
 }: {
   place: Place
   allTags: Tag[]
   userId: string
   onDone: () => void
   onDeleted: () => void
+  onSaved?: (saved: { visited: boolean; rated: boolean }) => void
 }) {
   const [status, setStatus] = useState<PlaceStatus>(place.status)
   const mine = place.reviews.find((r) => r.userId === userId)
@@ -118,6 +125,7 @@ function EditForm({
       })
       if (!result.ok) return setError(result.error)
       onDone()
+      onSaved?.({ visited: place.status !== "visited" && status === "visited", rated: rating !== null })
     })
   }
 
@@ -175,7 +183,11 @@ function EditForm({
                     rating !== null && n <= rating ? "text-ink" : "text-rule",
                   )}
                 >
-                  ★
+                  <span className="vice:hidden">★</span>
+                  {/* Vice: hearts instead of stars */}
+                  <span className="hidden vice:block">
+                    <Heart filled={rating !== null && n <= rating} size={26} />
+                  </span>
                 </button>
               ))}
             </div>

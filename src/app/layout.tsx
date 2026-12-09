@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono } from "next/font/google";
+import { Barlow_Condensed, IBM_Plex_Mono, Inter } from "next/font/google";
 import { splashStartupImages } from "@/lib/splash-screens";
 import "./globals.css";
 
@@ -9,6 +9,16 @@ const plex = IBM_Plex_Mono({
   subsets: ["latin"],
   weight: ["400", "500", "700"],
 });
+
+// The Vice theme's type: condensed caps for titles and labels, Inter for text.
+// Not preloaded: only browsers with the theme on download them.
+const barlow = Barlow_Condensed({
+  variable: "--font-barlow",
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  preload: false,
+});
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"], preload: false });
 
 export const metadata: Metadata = {
   title: "Food Map",
@@ -37,14 +47,15 @@ export const viewport: Viewport = {
   themeColor: "#17171a",
 };
 
-// Apply the saved light/dark map theme before first paint (no dark→light flash).
-// Must match MAP_THEME_KEY in src/hooks/use-map-theme.ts.
-const themeScript = `try{if(localStorage.getItem("foodmap.lightMap")==="1")document.documentElement.dataset.mapTheme="light"}catch(e){}`;
+// Apply the saved light/dark map theme and the Vice theme before first paint
+// (no flash). Must match MAP_THEME_KEY in src/hooks/use-map-theme.ts and
+// VICE_KEY in src/hooks/use-look.ts.
+const themeScript = `try{var d=document.documentElement;if(localStorage.getItem("foodmap.lightMap")==="1")d.dataset.mapTheme="light";if(localStorage.getItem("foodmap.vice")==="1")d.dataset.look="vice"}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // the inline script may set data-map-theme before React hydrates
-    <html lang="en" className={`${plex.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${plex.variable} ${barlow.variable} ${inter.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

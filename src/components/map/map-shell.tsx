@@ -23,13 +23,14 @@ import {
 import { CollapsedBar, ReceiptHeader, ReceiptTitle } from "@/components/sheet/receipt-header"
 import { useFilters } from "@/hooks/use-filters"
 import { useGeolocation } from "@/hooks/use-geolocation"
+import { useLook } from "@/hooks/use-look"
 import { useMapTheme } from "@/hooks/use-map-theme"
 import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/use-media-query"
 import { usePersistentFlag } from "@/hooks/use-persistent-flag"
 import { useNow } from "@/hooks/use-now"
 import { activeFilterCount, resolveTarget, targetLabel } from "@/lib/filters"
 import type { LatLng } from "@/lib/geo"
-import { pinLabel, pinStatus } from "@/lib/places/format"
+import { pinLabel, pinStatus, receiptKm } from "@/lib/places/format"
 import { computePins, sortPins, type Pin, type SortKey } from "@/lib/places/pins"
 import type { Anchor, Person, Place, Tag } from "@/lib/places/types"
 import { DEFAULT_CAMERA, MapCanvas, type Camera } from "./map-canvas"
@@ -37,7 +38,11 @@ import { MapMenu } from "./map-menu"
 import { OriginMarker } from "./origin-marker"
 import { PlaceMarker } from "./place-marker"
 import { ClusterMarker } from "./cluster-marker"
-import { clusterPoints, COMPACT_PIN, compactPinWidth } from "@/lib/places/cluster"
+import { clusterPoints, COMPACT_PIN, compactPinWidth, PILE_SIZE } from "@/lib/places/cluster"
+import { BLIP_SMALL, ViceBlip } from "@/components/vice/vice-blip"
+import { AddedToast, VisitedBanner } from "@/components/vice/vice-banner"
+import { VICE_PILE, ViceCluster } from "@/components/vice/vice-cluster"
+import { ViceOrigin } from "@/components/vice/vice-origin"
 
 type ShellProps = {
   places: Place[]
@@ -63,6 +68,14 @@ export function MapShell(props: ShellProps) {
 const onMap =
   "flex h-11 items-center justify-center rounded-[4px] bg-paper text-ink shadow-[0_1px_2px_rgba(0,0,0,0.25),0_4px_12px_rgba(0,0,0,0.18)] hover:bg-paper-2"
 
+type Notice =
+  | { kind: "info"; text: string }
+  | { kind: "added"; name: string }
+  | { kind: "visited"; name: string; rated: boolean }
+
+const noticeText = (n: Notice) =>
+  n.kind === "info" ? n.text : n.kind === "added" ? `Added ${n.name}` : `Visited ${n.name}`
+
 const SIDE_PANEL_PX = 420 // panel width + margins, for centering the map's visible area
 
 // Phones: pins that would overlap on screen are piled into one receipt stack.
@@ -79,14 +92,22 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
   const geo = useGeolocation()
   const isDesktop = useMediaQuery(DESKTOP_QUERY)
   const [theme, setTheme] = useMapTheme()
+  const [vice, setVice] = useLook()
   const [camera, setCamera] = useState<Camera>(DEFAULT_CAMERA)
 
   /** Switching re-creates the map, so keep the current view for the new one. */
-  function toggleTheme() {
+  function keepCamera() {
     const center = map?.getCenter()
     const zoom = map?.getZoom()
     if (center && zoom !== undefined) setCamera({ center: center.toJSON(), zoom })
+  }
+  function toggleTheme() {
+    keepCamera()
     setTheme(theme === "dark" ? "light" : "dark")
+  }
+  function toggleVice() {
+    keepCamera()
+    setVice(!vice)
   }
   // Web only: the receipt panel can be hidden to see the whole map (remembered).
   const [panelHidden, setPanelHidden] = usePersistentFlag("foodmap.panelHidden")
@@ -104,10 +125,11 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
   const [placing, setPlacing] = useState<{ name: string } | null>(null)
   const [newPlace, setNewPlace] = useState<NewPlace | null>(null)
   // a short message over the map, e.g. when an "added" place was already there
-  const [notice, setNotice] = useState<string | null>(null)
+  // (Vice draws "added" and "visited" as its own toast and banner)
+  const [notice, setNotice] = useState<Notice | null>(null)
   useEffect(() => {
     if (!notice) return
-    const timer = setTimeout(() => setNotice(null), 4000)
+    const timer = setTimeout(() => setNotice(null), notice.kind === "visited" ? 2800 : 4000)
     return () => clearTimeout(timer)
   }, [notice])
 
@@ -166,22 +188,51 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
               const world = projection.fromLatLngToPoint(p.place)
               return world
                 ? [
-                    {
-                      id: p.place.id,
-                      x: world.x * 2 ** zoom,
-                      y: world.y * 2 ** zoom,
-                      w: compactPinWidth(p.place.name),
-                      h: COMPACT_PIN.h,
-                      priority: PRIORITY[p.state.status],
-                    },
+                    vice
+                      ? {
+                          // a blip stands on its tip: its box is centred above the place
+                          id: p.place.id,
+                          x: world.x * 2 ** zoom,
+                          y: world.y * 2 ** zoom - (BLIP_SMALL.tip - BLIP_SMALL.h / 2),
+                          w: BLIP_SMALL.w - 8,
+                          h: BLIP_SMALL.h - 4,
+                          priority: PRIORITY[p.state.status],
+                        }
+                      : {
+                          id: p.place.id,
+                          x: world.x * 2 ** zoom,
+                          y: world.y * 2 ** zoom,
+                          w: compactPinWidth(p.place.name),
+                          h: COMPACT_PIN.h,
+                          priority: PRIORITY[p.state.status],
+                        },
                   ]
                 : []
             }),
           CLUSTER_GAP,
+          vice ? VICE_PILE : PILE_SIZE,
         )
       : null
 
   function renderPin(pin: Pin) {
+    const select = (id: string) => {
+      if (placing) return // placing a pin by hand: the map is for moving
+      setSelectedId(id)
+      reveal()
+    }
+    if (vice) {
+      const selected = pin.place.id === selectedId
+      return (
+        <ViceBlip
+          key={pin.place.id}
+          pin={pin}
+          selected={selected}
+          compact={!isDesktop}
+          label={selected && pin.trip ? receiptKm(pin.trip.km) : undefined}
+          onSelect={select}
+        />
+      )
+    }
     return (
       <PlaceMarker
         key={pin.place.id}
@@ -304,7 +355,12 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
   // One model for list and place: the header is the drag handle and never
   // scrolls; while a place is open it becomes that place's header (× to close).
   const header = selected ? (
-    <PlaceHeader pin={selected} onClose={() => setSelectedId(null)} onEdit={() => setEditing(true)} />
+    <PlaceHeader
+      pin={selected}
+      people={people}
+      onClose={() => setSelectedId(null)}
+      onEdit={() => setEditing(true)}
+    />
   ) : (
     listHeader
   )
@@ -366,6 +422,7 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
     <main className="relative h-dvh w-full overflow-hidden bg-map">
       <MapCanvas
         theme={theme}
+        vice={vice}
         camera={camera}
         onMapClick={() => {
           setSelectedId(null)
@@ -374,7 +431,11 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
         }}
       >
         {origin.position && (
-          <OriginMarker position={origin.position} kind={origin.kind} label={origin.label} icon={anchor?.icon} />
+          vice ? (
+            <ViceOrigin position={origin.position} kind={origin.kind} label={origin.label} icon={anchor?.icon} />
+          ) : (
+            <OriginMarker position={origin.position} kind={origin.kind} label={origin.label} icon={anchor?.icon} />
+          )
         )}
         {groups
           ? groups.map((g) => {
@@ -386,15 +447,27 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
                 return status === "open" || status === "closing"
               }).length
               return (
-                <ClusterMarker
-                  key={`cluster-${g.seed}`}
-                  position={seed.place}
-                  total={g.members.length}
-                  open={open}
-                  onClick={() => {
-                    if (!placing) zoomInto(g.members)
-                  }}
-                />
+                vice ? (
+                  <ViceCluster
+                    key={`cluster-${g.seed}`}
+                    position={seed.place}
+                    total={g.members.length}
+                    open={open}
+                    onClick={() => {
+                      if (!placing) zoomInto(g.members)
+                    }}
+                  />
+                ) : (
+                  <ClusterMarker
+                    key={`cluster-${g.seed}`}
+                    position={seed.place}
+                    total={g.members.length}
+                    open={open}
+                    onClick={() => {
+                      if (!placing) zoomInto(g.members)
+                    }}
+                  />
+                )
               )
             })
           : visibleOnMap.map(renderPin)}
@@ -439,7 +512,14 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
           >
             <LocateFixed className={cn("size-5", geo.status === "locating" && "animate-pulse")} />
           </button>
-          <MapMenu theme={theme} onToggleTheme={toggleTheme} onNotice={setNotice} className={onMap} />
+          <MapMenu
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            vice={vice}
+            onToggleVice={toggleVice}
+            onNotice={(text) => setNotice({ kind: "info", text })}
+            className={onMap}
+          />
         </div>
       </div>
 
@@ -453,16 +533,21 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
           panelOpen ? "lg:left-[27rem]" : "lg:left-5",
         )}
       >
-        {notice && (
-          <p
-            className={cn(
-              onMap,
-              "h-auto max-w-full px-3 py-2.5 text-xs font-bold uppercase tracking-[0.04em] hover:bg-paper",
-            )}
-          >
-            <span className="truncate">{notice}</span>
-          </p>
-        )}
+        {notice &&
+          (vice && notice.kind === "visited" ? (
+            <VisitedBanner name={notice.name} rated={notice.rated} />
+          ) : vice && notice.kind === "added" ? (
+            <AddedToast name={notice.name} />
+          ) : (
+            <p
+              className={cn(
+                onMap,
+                "h-auto max-w-full px-3 py-2.5 text-xs font-bold uppercase tracking-[0.04em] hover:bg-paper",
+              )}
+            >
+              <span className="truncate">{noticeText(notice)}</span>
+            </p>
+          ))}
       </div>
 
       {placing ? (
@@ -526,7 +611,9 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
           // one you have. (Another branch is another Google place, so it adds.)
           if (p.existed) {
             const name = places.find((x) => x.id === p.placeId)?.name
-            setNotice(name ? `Already on your list: ${name}` : "Already on your list")
+            setNotice({ kind: "info", text: name ? `Already on your list: ${name}` : "Already on your list" })
+          } else if (vice) {
+            setNotice({ kind: "added", name: p.name })
           }
           if ((map?.getZoom() ?? 0) < 15) map?.setZoom(15)
           setSelectedId(p.placeId)
@@ -541,6 +628,10 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
         open={editing}
         onOpenChange={setEditing}
         onDeleted={() => setSelectedId(null)}
+        onSaved={({ visited, rated }) => {
+          // only Vice celebrates; the receipt just closes the drawer
+          if (visited && vice && selected) setNotice({ kind: "visited", name: selected.place.name, rated })
+        }}
       />
 
       <HoursDrawer place={selected?.place} open={editingHours} onOpenChange={setEditingHours} />
@@ -552,7 +643,7 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
           if (!open) setNewPlace(null)
         }}
         onCreated={(created) => {
-          setNotice(`Added ${newPlace?.name ?? "the place"}`)
+          setNotice({ kind: "added", name: newPlace?.name ?? "The place" })
           setNewPlace(null)
           setPlacing(null)
           setSelectedId(created.placeId)

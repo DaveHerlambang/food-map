@@ -1,7 +1,7 @@
 "use client"
 
 import { Menu } from "@base-ui/react/menu"
-import { Download, LoaderCircle, LogOut, Moon, MoreHorizontal, Sun } from "lucide-react"
+import { Download, Gamepad2, LoaderCircle, LogOut, Moon, MoreHorizontal, Sun } from "lucide-react"
 import { cn } from "cn"
 import { useState, useTransition } from "react"
 import { logout } from "@/app/login/actions"
@@ -17,11 +17,16 @@ const item =
 export function MapMenu({
   theme,
   onToggleTheme,
+  vice,
+  onToggleVice,
   onNotice,
   className,
 }: {
   theme: "dark" | "light"
   onToggleTheme: () => void
+  /** the Vice theme (a game-map look) is on */
+  vice: boolean
+  onToggleVice: () => void
   /** a short message over the map (export done, or failed) */
   onNotice: (message: string) => void
   /** the tile look, shared with the other map controls */
@@ -65,7 +70,22 @@ export function MapMenu({
             <div className="flex flex-col bg-paper p-1">
               <Menu.Item className={item} onClick={onToggleTheme}>
                 {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-                {theme === "dark" ? "Light map" : "Dark map"}
+                {/* with the Vice theme on, light and dark are Vice Day and Vice Night */}
+                {theme === "dark" ? (vice ? "Day map" : "Light map") : vice ? "Night map" : "Dark map"}
+              </Menu.Item>
+              <Menu.Item className={cn(item, "justify-between")} onClick={onToggleVice}>
+                <span className="flex items-center gap-2.5">
+                  <Gamepad2 className="size-4" />
+                  Vice theme
+                </span>
+                <span
+                  className={cn(
+                    "px-1.5 py-[2px] text-[10px] tracking-[0.08em]",
+                    vice ? "bg-lime text-ink" : "border border-rule text-ink-muted",
+                  )}
+                >
+                  {vice ? "ON" : "OFF"}
+                </span>
               </Menu.Item>
               <Menu.Item
                 className={cn(item, "border-t border-dashed border-rule")}

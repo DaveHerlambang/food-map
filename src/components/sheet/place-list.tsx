@@ -124,7 +124,7 @@ export function PlaceList({
             <span>TOTAL OPEN</span>
             <Mark className="text-lg">{openCount}</Mark>
           </div>
-          <p className="pt-4 text-center text-[11px] tracking-[0.14em] text-ink-muted">
+          <p className="pt-4 text-center text-[11px] tracking-[0.14em] text-ink-muted vice:hidden">
             TERIMA KASIH · SELAMAT MAKAN
           </p>
         </>

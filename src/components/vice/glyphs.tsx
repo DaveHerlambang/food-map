@@ -1,0 +1,54 @@
+import type { BlipGlyph } from "@/lib/places/blip-glyph"
+
+/**
+ * Vice theme symbols: one line weight (2.4 on a 24 grid), round ends, so they
+ * stay readable at 16 px inside a blip. Drawn for this app.
+ */
+export const GLYPHS: Record<BlipGlyph, string> = {
+  food: "M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 3-3 6s1 4 3 4v8",
+  noodles: "M3 11h18a9 9 0 0 1-18 0zM12 8l8-6M9 8l9-7M6 14.5c1.5-1 3 1 4.5 0s3 1 4.5 0 2.5 1 3 0",
+  soup: "M3 12h18a9 9 0 0 1-18 0zM14 12l4.6-8.4a1.6 1.6 0 0 1 2.8 1.6L17 12M7 9c0-1.4 1.4-1.6 1.4-3.2",
+  pizza: "M12 21L3.5 6.5a17 17 0 0 1 17 0zM5.4 9.8a13 13 0 0 1 13.2 0M10 12.5h.01M14 12.5h.01M12 16.5h.01",
+  pork: "M6.5 7.5L5 3l4.5 2.4M17.5 7.5L19 3l-4.5 2.4M12 20.5c-4.4 0-8-3.1-8-7.5S7.6 5.5 12 5.5s8 3.1 8 7.5-3.6 7.5-8 7.5zM9.5 14h5a1.5 1.5 0 0 1 0 3h-5a1.5 1.5 0 0 1 0-3zM11 15.5h.01M13 15.5h.01M9 10.5h.01M15 10.5h.01",
+  grill: "M4 20L20 4M7 13l4 4M10 10l4 4M13 7l4 4",
+  seafood: "M3 12c3-5 9-6 13-2l5-3v10l-5-3c-4 4-10 3-13-2zM8 11v.5",
+  bakery: "M5 11a7 5 0 0 1 14 0v8H5zM9 9v3M12 8v3M15 9v3",
+  coffee: "M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M12 3v3",
+  drinks: "M6 4h12l-2 17H8zM7 9h10M14 4l2-3",
+  dessert: "M7 10a5 5 0 0 1 10 0M6 10h12l-6 11z",
+}
+
+/** A plump heart (24 grid), the one heart shape of the theme. */
+export const HEART =
+  "M12 21.5C6 17.6 2 13.9 2 9.2 2 5.9 4.6 3.5 7.6 3.5c1.9 0 3.4.9 4.4 2.4 1-1.5 2.5-2.4 4.4-2.4 3 0 5.6 2.4 5.6 5.7 0 4.7-4 8.4-10 12.3z"
+
+/** One heart, filled pink or an empty outline. */
+export function Heart({ filled = true, size = 16 }: { filled?: boolean; size?: number }) {
+  return (
+    <svg
+      aria-hidden
+      width={size}
+      height={Math.round((size * 19) / 21)}
+      viewBox="1.5 3 21 19"
+      className="block shrink-0 overflow-visible"
+    >
+      <path
+        d={HEART}
+        fill={filled ? "#E5639A" : "none"}
+        stroke={filled ? "none" : "#6B729A"}
+        strokeWidth={filled ? 0 : 2}
+      />
+    </svg>
+  )
+}
+
+/** A rating out of five as hearts: in the Vice theme, five stars are five hearts. */
+export function Hearts({ rating, size = 14 }: { rating: number; size?: number }) {
+  return (
+    <span role="img" aria-label={`${rating} of 5 hearts`} className="inline-flex items-center gap-[3px]">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Heart key={n} filled={n <= rating} size={size} />
+      ))}
+    </span>
+  )
+}

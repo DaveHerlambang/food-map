@@ -10,6 +10,7 @@ import { clock, pinStatus, receiptKm } from "@/lib/places/format"
 import type { Pin } from "@/lib/places/pins"
 import type { Person, PlaceStatus } from "@/lib/places/types"
 import { dollars, formatPriceRange } from "@/lib/price"
+import { Heart, Hearts } from "@/components/vice/glyphs"
 import { GoogleSync } from "./google-sync"
 
 const DAY_NAMES = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
@@ -22,15 +23,20 @@ const DAY_NAMES = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
  */
 export function PlaceHeader({
   pin,
+  people,
   onClose,
   onEdit,
 }: {
   pin: Pin
+  people: Person[]
   onClose: () => void
   onEdit: () => void
 }) {
   const { place, trip } = pin
   const status = pinStatus(pin)
+  // Vice theme: the header reads as a quest card, led by the best review
+  const lead = [...place.reviews].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))[0]
+  const leadName = lead ? (people.find((p) => p.id === lead.userId)?.name ?? "Partner") : null
 
   return (
     <div className="flex flex-col gap-2.5 pb-3">
@@ -45,11 +51,21 @@ export function PlaceHeader({
         >
           <X className="size-5" />
         </button>
-        <div className="min-w-0 flex-1 pt-1">
-          <h2 className="truncate text-[15px] font-bold uppercase leading-snug tracking-[0.04em]">
-            {place.name}
-          </h2>
-          <p className="flex min-w-0 items-center gap-2 pt-0.5 text-[12px] leading-relaxed">
+        <div className="min-w-0 flex-1 pt-1 vice:pt-0.5">
+          {/* Vice: the name sits beside the square tile of a game quest, which
+              carries the initial of whose review leads */}
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              aria-hidden
+              className="hidden size-9 shrink-0 items-center justify-center bg-[#EEA3C3] font-display text-[22px] font-extrabold leading-none text-[#1E2238] vice:flex"
+            >
+              {(leadName ?? place.name).charAt(0).toUpperCase()}
+            </span>
+            <h2 className="min-w-0 truncate text-[15px] font-bold uppercase leading-snug tracking-[0.04em] vice:text-[24px] vice:font-extrabold vice:leading-tight vice:tracking-[0.01em]">
+              {place.name}
+            </h2>
+          </div>
+          <p className="flex min-w-0 items-center gap-2 pt-0.5 text-[12px] leading-relaxed vice:pt-2">
             <VisitBadge status={place.status} />
             <span className="min-w-0 truncate">
               <StatusText tone={status.tone}>{status.text}</StatusText>
@@ -61,6 +77,27 @@ export function PlaceHeader({
               )}
             </span>
           </p>
+          {/* Vice: the quest's lines, in the same column as the name */}
+          {lead && leadName && (
+            <div className="hidden flex-col gap-1 pt-2.5 vice:flex">
+              <p className="flex min-w-0 items-center gap-1.5 text-[14px] leading-none">
+                <span aria-hidden className="flex shrink-0 items-center font-display text-[15px] font-extrabold text-[#E5639A]">
+                  +<Heart size={14} />
+                </span>
+                {lead.rating ? (
+                  <>
+                    <span className="truncate">{leadName} rated it</span>
+                    <span className="shrink-0 pl-1">
+                      <Hearts rating={lead.rating} size={14} />
+                    </span>
+                  </>
+                ) : (
+                  <span className="truncate">{leadName} wants to go</span>
+                )}
+              </p>
+              {lead.note && <p className="line-clamp-2 text-[14px] leading-snug text-[#E3E6F3]">{lead.note}</p>}
+            </div>
+          )}
         </div>
       </div>
 
@@ -97,14 +134,19 @@ function VisitBadge({ status }: { status: PlaceStatus }) {
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-sm text-[10px] font-bold leading-none tracking-[0.12em]",
         visited
-          ? "bg-ink px-1.5 py-[4.5px] text-paper"
-          : "border-[1.5px] border-dashed border-ink px-[4.5px] py-[3px] text-ink",
+          ? "bg-ink px-1.5 py-[4.5px] text-paper vice:!border-[#3FD0B4] vice:!bg-[#3FD0B4]"
+          : "border-[1.5px] border-dashed border-ink px-[4.5px] py-[3px] text-ink vice:!border-[#E5639A] vice:text-[#EEA3C3]",
       )}
     >
       {visited ? (
         <Check aria-hidden className="size-3" strokeWidth={3} />
       ) : (
-        <Bookmark aria-hidden className="size-3" strokeWidth={2.5} />
+        <>
+          <Bookmark aria-hidden className="size-3 vice:hidden" strokeWidth={2.5} />
+          <span className="hidden vice:block">
+            <Heart size={12} />
+          </span>
+        </>
       )}
       {visited ? "VISITED" : "WISHLIST"}
     </span>
@@ -230,10 +272,16 @@ export function PlaceDetail({
               <div key={person.id} className="flex flex-col gap-1">
                 <KV label={person.name}>
                   {rating ? (
-                    <span className="tracking-[0.12em]" aria-label={`${rating} of 5 stars`}>
-                      {"★".repeat(rating)}
-                      <span className="text-rule">{"★".repeat(5 - rating)}</span>
-                    </span>
+                    <>
+                      <span className="tracking-[0.12em] vice:hidden" aria-label={`${rating} of 5 stars`}>
+                        {"★".repeat(rating)}
+                        <span className="text-rule">{"★".repeat(5 - rating)}</span>
+                      </span>
+                      {/* Vice: five stars are five hearts */}
+                      <span className="hidden vice:inline-flex">
+                        <Hearts rating={rating} />
+                      </span>
+                    </>
                   ) : (
                     <span className="text-ink-muted">NOT RATED</span>
                   )}
@@ -247,8 +295,8 @@ export function PlaceDetail({
         </>
       )}
 
-      <Barcode className="mt-2 self-center" />
-      <p className="text-center text-[11px] tracking-[0.14em] text-ink-muted">TERIMA KASIH · SELAMAT MAKAN</p>
+      <Barcode className="mt-2 self-center vice:hidden" />
+      <p className="text-center text-[11px] tracking-[0.14em] text-ink-muted vice:hidden">TERIMA KASIH · SELAMAT MAKAN</p>
       {place.address && <p className="text-center text-[11px] leading-relaxed text-ink-muted">{place.address}</p>}
 
       <Rule />
