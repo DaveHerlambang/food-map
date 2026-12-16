@@ -19,6 +19,7 @@ export function PlaceSearch({
   autoFocus,
   emptyText = "NO RESULTS.",
   footer,
+  initialQuery = "",
 }: {
   /** Return an error message to show, or null on success. */
   onPick: (suggestion: Suggestion, sessionToken: string) => Promise<string | null>
@@ -30,9 +31,11 @@ export function PlaceSearch({
    * there it ends up behind the phone keyboard or below a long list.
    */
   footer?: (query: string) => React.ReactNode
+  /** start with this typed in, and search for it (from the list's "Add …") */
+  initialQuery?: string
 }) {
   const map = useMap()
-  const [query, setQuery] = useState("")
+  const [query, setQuery] = useState(initialQuery)
   const [results, setResults] = useState<Suggestion[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -106,6 +109,15 @@ export function PlaceSearch({
 
   const showEmpty = !loading && !error && query.trim().length >= 3 && results.length === 0
 
+
+  // Opened with a name already typed: search for it straight away.
+  useEffect(() => {
+    if (initialQuery.trim().length < 3) return
+    const start = window.setTimeout(() => handleInput(initialQuery), 0)
+    return () => window.clearTimeout(start)
+    // only on open: initialQuery is fixed for the life of this search
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <Input

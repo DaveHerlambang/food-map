@@ -104,6 +104,7 @@ Choosing where to eat after dark sounds trivial, but a plain list of places and 
 | **Hours you can trust** | Hours come from Google and refresh on their own, or are set by hand with an editor. Hours set by hand are never overwritten. |
 | **Per-member ratings** | Each member has their own stars and note on a place, can read the others', and can change only their own. |
 | **Filters** | Open only, how long you want to stay, visited or wishlist, price, tags. |
+| **Search** | Find a place on your list by name, tag or note; the map shows only what matches, open or not. |
 | **Two layouts** | A bottom sheet on phones; a receipt panel beside the map on wide screens. |
 | **Light and dark map** | Both in the same receipt palette. |
 | **A game-map theme** | Switch on "Vice" in the menu: blips with a clock ring, quest cards, hearts for ratings, a day and a night map. |

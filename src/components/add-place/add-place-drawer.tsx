@@ -20,12 +20,15 @@ export function AddPlaceDrawer({
   onOpenChange,
   onAdded,
   onAddManually,
+  initialQuery,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   onAdded: (place: Added) => void
   /** not on Google (or in the wrong spot): place it by hand, named after the search */
   onAddManually: (name: string) => void
+  /** opened from the list's search: start with that name typed in */
+  initialQuery?: string
 }) {
   return (
     <Drawer open={open} onOpenChange={onOpenChange} showSwipeHandle>
@@ -43,6 +46,7 @@ export function AddPlaceDrawer({
           <Rule />
           <PlaceSearch
             autoFocus
+            initialQuery={initialQuery}
             placeholder="e.g. Bebek Sinjay Kenjeran"
             onPick={async (s, token) => {
               const result = await addPlaceFromGoogle(s.placeId, token)

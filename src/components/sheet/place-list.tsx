@@ -1,8 +1,10 @@
 "use client"
 
+import { Search, X } from "lucide-react"
 import { cn } from "cn"
 import { Leader, Mark, Rule, StatusText } from "@/components/receipt/receipt"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { pinStatus, receiptKm } from "@/lib/places/format"
 import { dollars } from "@/lib/price"
 import { SORT_LABELS, type Pin, type SortKey } from "@/lib/places/pins"
@@ -16,8 +18,14 @@ export function PlaceList({
   totalPlaces,
   openCount,
   timeLabel,
+  query,
+  onQueryChange,
+  onSearchFocus,
+  onSearchSubmit,
+  filtersPaused,
   onSelect,
   onAdd,
+  onAddNamed,
   onOpenFilters,
 }: {
   pins: Pin[]
@@ -28,8 +36,19 @@ export function PlaceList({
   totalPlaces: number
   openCount: number
   timeLabel: string
+  /** the search over your places; while it has text, the filters step aside */
+  query: string
+  onQueryChange: (query: string) => void
+  /** phones raise the sheet, so the keyboard doesn't cover the results */
+  onSearchFocus: () => void
+  /** Enter: one result opens, several are shown on the map */
+  onSearchSubmit: () => void
+  /** searching shows places the filters would hide */
+  filtersPaused: boolean
   onSelect: (pin: Pin) => void
   onAdd: () => void
+  /** no place matches: add one by that name */
+  onAddNamed: (name: string) => void
   onOpenFilters: () => void
 }) {
   if (totalPlaces === 0) {
@@ -43,9 +62,55 @@ export function PlaceList({
   }
 
   const sorts: SortKey[] = canSortByDistance ? ["nearest", "latest", "name"] : ["latest", "name"]
+  const searching = query.trim() !== ""
 
   return (
     <div className="flex flex-col gap-1">
+      {/* stays at the top while the list scrolls under it */}
+      <form
+        role="search"
+        className="sticky top-0 z-10 -mx-1 bg-paper px-1 pb-1.5 pt-1"
+        onSubmit={(e) => {
+          e.preventDefault()
+          onSearchSubmit()
+        }}
+      >
+        <div className="relative">
+          <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
+          <Input
+            type="search"
+            value={query}
+            onChange={(e) => onQueryChange(e.target.value)}
+            onFocus={onSearchFocus}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && query) {
+                e.preventDefault()
+                onQueryChange("")
+              }
+            }}
+            placeholder="Search your places, tags, notes"
+            aria-label="Search your places"
+            enterKeyHint="search"
+            autoComplete="off"
+            spellCheck={false}
+            // the native clear button is replaced by our own, which is bigger
+            className="h-11 pl-9 pr-11 text-base [&::-webkit-search-cancel-button]:appearance-none"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => onQueryChange("")}
+              aria-label="Clear the search"
+              className="absolute right-0 top-0 flex size-11 items-center justify-center rounded-sm text-ink-muted hover:text-ink"
+            >
+              <X className="size-4" />
+            </button>
+          )}
+        </div>
+        {searching && filtersPaused && (
+          <p className="pt-1.5 text-[12px] text-ink-muted">Filters paused while searching.</p>
+        )}
+      </form>
       <Rule />
       <div className="flex items-center gap-1 py-1.5" role="radiogroup" aria-label="Sort">
         <span className="mr-1 text-[11px] font-bold tracking-[0.14em] text-ink-muted">SORT</span>
@@ -66,7 +131,13 @@ export function PlaceList({
         ))}
       </div>
 
-      {pins.length === 0 ? (
+      {pins.length === 0 && searching ? (
+        <Empty title={`NO PLACE MATCHING "${query.trim().toUpperCase()}"`} body="It isn't on your list yet.">
+          <Button onClick={() => onAddNamed(query.trim())} className="h-11 max-w-full px-4">
+            <span className="truncate">Add &ldquo;{query.trim()}&rdquo;</span>
+          </Button>
+        </Empty>
+      ) : pins.length === 0 ? (
         <Empty
           title={`NOTHING FOR ${timeLabel.toUpperCase()}`}
           body="Try another time, or loosen the filters (open only, tags, status)."

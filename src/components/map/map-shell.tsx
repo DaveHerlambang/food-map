@@ -34,6 +34,7 @@ import { applyThemeColor } from "@/lib/theme-color"
 import type { LatLng } from "@/lib/geo"
 import { pinLabel, pinStatus, receiptKm } from "@/lib/places/format"
 import { computePins, sortPins, type Pin, type SortKey } from "@/lib/places/pins"
+import { matchesQuery } from "@/lib/places/search"
 import type { Anchor, Person, Place, Tag } from "@/lib/places/types"
 import { DEFAULT_CAMERA, MapCanvas, type Camera } from "./map-canvas"
 import { MapMenu } from "./map-menu"
@@ -123,6 +124,15 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
   const [level, setLevel] = useState<SheetLevel>("peek")
   const [sortChoice, setSortChoice] = useState<SortKey | null>(null)
   const [adding, setAdding] = useState(false)
+  // the list's "Add …" when a search finds nothing: Add place starts with that name
+  const [addName, setAddName] = useState<string | undefined>(undefined)
+  function startAdding(name?: string) {
+    setAddName(name)
+    setAdding(true)
+  }
+  // the search over your places (not remembered: filters are, a search is a moment)
+  const [query, setQuery] = useState("")
+  const searching = query.trim() !== ""
   const [editing, setEditing] = useState(false)
   const [filtering, setFiltering] = useState(false)
   const [choosingOrigin, setChoosingOrigin] = useState(false)
@@ -165,7 +175,11 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
     [places, targetMs, originLat, originLng, filters.stay, filters.status, filters.tags, filters.price],
   )
 
-  const shown = pins.filter((p) => p.matches && (!filters.openOnly || p.fits))
+  // What the filters let through; while searching, every place whose name,
+  // tags or notes match instead, open or not (it says so in the list).
+  const passesFilters = (p: Pin) => p.matches && (!filters.openOnly || p.fits)
+  const shown = searching ? pins.filter((p) => matchesQuery(p.place, query)) : pins.filter(passesFilters)
+  const filtersPaused = searching && shown.some((p) => !passesFilters(p))
   const visibleOnMap = pins.filter((p) => p.place.id === selectedId || shown.includes(p))
   const openCount = pins.filter((p) => p.matches && p.fits).length
   const matchCount = pins.filter((p) => p.matches).length
@@ -255,8 +269,8 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
     )
   }
 
-  /** Zooms in on a pile until its pins come apart. */
-  function zoomInto(ids: string[]) {
+  /** Zooms in on a pile until its pins come apart (or onto a search's results). */
+  function zoomInto(ids: string[], sheetLevel: SheetLevel = level) {
     if (!map) return
     const bounds = new google.maps.LatLngBounds()
     for (const id of ids) {
@@ -268,7 +282,7 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
       top: 90,
       left: panelOpen ? SIDE_PANEL_PX + 40 : 40,
       right: 40,
-      bottom: isDesktop ? 40 : Math.round(sheetHeightPx(level, window.innerHeight)) + 40,
+      bottom: isDesktop ? 40 : Math.round(sheetHeightPx(sheetLevel, window.innerHeight)) + 40,
     })
     google.maps.event.addListenerOnce(map, "idle", () => {
       // all in (nearly) one spot: fitting doesn't get closer, so just zoom in
@@ -356,7 +370,7 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
       onSetOrigin={() => setChoosingOrigin(true)}
       filterCount={filterCount}
       onFilters={() => setFiltering(true)}
-      onAdd={() => setAdding(true)}
+      onAdd={() => startAdding()}
     />
   )
 
@@ -419,10 +433,29 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
         onSortChange={setSortChoice}
         canSortByDistance={canSortByDistance}
         totalPlaces={places.filter((p) => p.kind === "food").length}
-        openCount={openCount}
+        openCount={searching ? shown.filter((p) => p.fits).length : openCount}
         timeLabel={label}
+        query={query}
+        onQueryChange={setQuery}
+        onSearchFocus={() => {
+          if (!isDesktop) setLevel("full")
+        }}
+        onSearchSubmit={() => {
+          if (!searching || sorted.length === 0) return
+          ;(document.activeElement as HTMLElement | null)?.blur() // the keyboard goes away
+          if (sorted.length === 1) return select(sorted[0])
+          // several: show them all on the map, with the list lowered out of the way
+          const next: SheetLevel = isDesktop ? level : "peek"
+          if (!isDesktop) setLevel(next)
+          zoomInto(
+            sorted.map((p) => p.place.id),
+            next,
+          )
+        }}
+        filtersPaused={filtersPaused}
         onSelect={select}
-        onAdd={() => setAdding(true)}
+        onAdd={() => startAdding()}
+        onAddNamed={(name) => startAdding(name)}
         onOpenFilters={() => setFiltering(true)}
       />
     </>
@@ -622,6 +655,7 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
       <AddPlaceDrawer
         open={adding}
         onOpenChange={setAdding}
+        initialQuery={addName}
         onAddManually={(name) => {
           setAdding(false)
           setSelectedId(null)
