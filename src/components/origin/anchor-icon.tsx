@@ -52,7 +52,7 @@ export function AnchorIconPicker({
           disabled={disabled}
           onClick={() => onChange(icon)}
           className={cn(
-            "flex h-14 flex-col items-center justify-center gap-1 rounded-sm border-[1.5px] border-ink text-[10px] font-bold uppercase tracking-[0.06em] transition-colors disabled:opacity-60",
+            "flex h-14 flex-col items-center justify-center gap-1 rounded-sm border-[1.5px] border-ink text-[11px] font-bold uppercase tracking-[0.06em] transition-colors disabled:opacity-60",
             value === icon ? "bg-ink text-paper" : "bg-transparent text-ink hover:bg-paper-2",
           )}
         >

@@ -80,7 +80,7 @@ export function MapMenu({
                 </span>
                 <span
                   className={cn(
-                    "px-1.5 py-[2px] text-[10px] tracking-[0.08em]",
+                    "px-1.5 py-[2px] text-[11px] tracking-[0.08em]",
                     vice ? "bg-lime text-ink" : "border border-rule text-ink-muted",
                   )}
                 >

@@ -67,7 +67,7 @@ describe("clusterPoints", () => {
 
   test("a pile that would cover a neighbour takes it in", () => {
     // a and b overlap (a pile). c is 48 below: clear of a 37 px pin (39 needed),
-    // but within the 60 px pile (51 needed: half of 60 and half of 37, plus the gap), so it joins.
+    // but within the 66 px pile (53.5 needed: half of 66 and half of 37, plus the gap), so it joins.
     const joined = clusterPoints([pt("a", 0, 0, 3), pt("b", 20, 10, 2), pt("c", 0, 48, 1)], gap)
     assert.equal(joined.length, 1)
     assert.deepEqual([...joined[0].members].sort(), ["a", "b", "c"])
@@ -87,7 +87,7 @@ describe("compactPinWidth", () => {
   })
 
   test("grows with the name", () => {
-    assert.equal(compactPinWidth("Nasi Goreng Pak"), Math.ceil(22 + 5.85 * 15))
+    assert.equal(compactPinWidth("Nasi Goreng Pak"), Math.ceil(COMPACT_PIN.extra + COMPACT_PIN.perChar * 15))
   })
 
   test("long names are cut at the maximum width", () => {

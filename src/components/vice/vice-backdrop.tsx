@@ -74,15 +74,15 @@ export function ViceBackdrop() {
         <g key={`${x},${y}`} transform={`translate(${x} ${y})`}>
           <circle r="11" style={fill("blip-ring")} />
           <circle r="8" style={fill("blip")} />
-          <circle r="3" style={{ fill: open ? "#3FD0B4" : "#E5639A" }} />
+          <circle r="3" style={fill(open ? "route" : "highway")} />
         </g>
       ))}
 
       {/* edges fall away so the card is the brightest thing on screen */}
       <defs>
         <radialGradient id="vm-vignette" cx="50%" cy="45%" r="75%">
-          <stop offset="55%" stopColor="#1E2238" stopOpacity="0" />
-          <stop offset="100%" stopColor="#1E2238" stopOpacity="0.5" />
+          <stop offset="55%" style={{ stopColor: "var(--asphalt)" }} stopOpacity="0" />
+          <stop offset="100%" style={{ stopColor: "var(--asphalt)" }} stopOpacity="0.5" />
         </radialGradient>
       </defs>
       <rect width="400" height="800" fill="url(#vm-vignette)" />

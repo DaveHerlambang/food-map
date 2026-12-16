@@ -24,19 +24,22 @@ const DAY_NAMES = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
 export function PlaceHeader({
   pin,
   people,
+  quest = true,
   onClose,
   onEdit,
 }: {
   pin: Pin
   people: Person[]
+  /** Vice: the quest's lines under the name (phones float them over the map instead) */
+  quest?: boolean
   onClose: () => void
   onEdit: () => void
 }) {
   const { place, trip } = pin
   const status = pinStatus(pin)
   // Vice theme: the header reads as a quest card, led by the best review
-  const lead = [...place.reviews].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))[0]
-  const leadName = lead ? (people.find((p) => p.id === lead.userId)?.name ?? "Partner") : null
+  const lead = questLead(pin, people)
+  const leadName = lead?.name ?? null
 
   return (
     <div className="flex flex-col gap-2.5 pb-3">
@@ -57,7 +60,7 @@ export function PlaceHeader({
           <div className="flex min-w-0 items-center gap-2.5">
             <span
               aria-hidden
-              className="hidden size-9 shrink-0 items-center justify-center bg-[#EEA3C3] font-display text-[22px] font-extrabold leading-none text-[#1E2238] vice:flex"
+              className="hidden size-9 shrink-0 items-center justify-center bg-tint font-display text-[22px] font-extrabold leading-none text-asphalt vice:flex"
             >
               {(leadName ?? place.name).charAt(0).toUpperCase()}
             </span>
@@ -78,26 +81,7 @@ export function PlaceHeader({
             </span>
           </p>
           {/* Vice: the quest's lines, in the same column as the name */}
-          {lead && leadName && (
-            <div className="hidden flex-col gap-1 pt-2.5 vice:flex">
-              <p className="flex min-w-0 items-center gap-1.5 text-[14px] leading-none">
-                <span aria-hidden className="flex shrink-0 items-center font-display text-[15px] font-extrabold text-[#E5639A]">
-                  +<Heart size={14} />
-                </span>
-                {lead.rating ? (
-                  <>
-                    <span className="truncate">{leadName} rated it</span>
-                    <span className="shrink-0 pl-1">
-                      <Hearts rating={lead.rating} size={14} />
-                    </span>
-                  </>
-                ) : (
-                  <span className="truncate">{leadName} wants to go</span>
-                )}
-              </p>
-              {lead.note && <p className="line-clamp-2 text-[14px] leading-snug text-[#E3E6F3]">{lead.note}</p>}
-            </div>
-          )}
+          {quest && lead && <QuestLines lead={lead} className="hidden pt-2.5 vice:flex" />}
         </div>
       </div>
 
@@ -123,6 +107,43 @@ export function PlaceHeader({
   )
 }
 
+type QuestLead = { name: string; rating: number | null; note: string | null }
+
+/** Vice: whose review leads the quest card (the best rated), with their name. */
+export function questLead(pin: Pin, people: Person[]): QuestLead | null {
+  const lead = [...pin.place.reviews].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))[0]
+  if (!lead) return null
+  return {
+    name: people.find((p) => p.id === lead.userId)?.name ?? "Partner",
+    rating: lead.rating ?? null,
+    note: lead.note || null,
+  }
+}
+
+/** Vice: "+♥ {name} rated it ♥♥♥♥" (or "wants to go") and their note. */
+export function QuestLines({ lead, className }: { lead: QuestLead; className?: string }) {
+  return (
+    <div className={cn("flex flex-col gap-1", className)}>
+      <p className="flex min-w-0 items-center gap-1.5 text-[14px] leading-none">
+        <span aria-hidden className="flex shrink-0 items-center font-display text-[15px] font-extrabold text-primary">
+          +<Heart size={14} />
+        </span>
+        {lead.rating ? (
+          <>
+            <span className="truncate">{lead.name} rated it</span>
+            <span className="shrink-0 pl-1">
+              <Hearts rating={lead.rating} size={14} />
+            </span>
+          </>
+        ) : (
+          <span className="truncate">{lead.name} wants to go</span>
+        )}
+      </p>
+      {lead.note && <p className="line-clamp-2 text-[14px] leading-snug text-note">{lead.note}</p>}
+    </div>
+  )
+}
+
 /**
  * Been there or not, readable the moment a place opens: solid ink with a check
  * for visited, a dashed outline with a bookmark for wishlist.
@@ -132,10 +153,10 @@ function VisitBadge({ status }: { status: PlaceStatus }) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-sm text-[10px] font-bold leading-none tracking-[0.12em]",
+        "inline-flex shrink-0 items-center gap-1 rounded-sm text-[11px] font-bold leading-none tracking-[0.12em]",
         visited
-          ? "bg-ink px-1.5 py-[4.5px] text-paper vice:!border-[#3FD0B4] vice:!bg-[#3FD0B4]"
-          : "border-[1.5px] border-dashed border-ink px-[4.5px] py-[3px] text-ink vice:!border-[#E5639A] vice:text-[#EEA3C3]",
+          ? "bg-ink px-1.5 py-[4.5px] text-paper vice:!border-lime vice:!bg-lime"
+          : "border-[1.5px] border-dashed border-ink px-[4.5px] py-[3px] text-ink vice:!border-primary vice:text-tint",
       )}
     >
       {visited ? (

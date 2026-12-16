@@ -40,7 +40,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
         {digest && (
           <>
             <Rule />
-            <p className="text-[10px] tracking-[0.12em] text-ink-muted">REF {digest}</p>
+            <p className="text-[11px] tracking-[0.12em] text-ink-muted">REF {digest}</p>
           </>
         )}
         <VersionStamp className="self-start" />

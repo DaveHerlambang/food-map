@@ -19,10 +19,10 @@ export function SplashScreen() {
         <Zigzag side="top" />
         <div className="flex flex-col items-center gap-3 bg-paper px-6 py-7">
           <p className="pl-[0.16em] text-lg font-bold tracking-[0.16em]">FOOD MAP</p>
-          <p className="text-[10px] tracking-[0.12em] text-ink-muted">A TABLE FOR TWO</p>
+          <p className="text-[11px] tracking-[0.12em] text-ink-muted">A TABLE FOR TWO</p>
           <Rule className="self-stretch" />
           <Barcode scanning />
-          <p className="text-[10px] tracking-[0.12em] text-ink-muted">SELAMAT MAKAN</p>
+          <p className="text-[11px] tracking-[0.12em] text-ink-muted">SELAMAT MAKAN</p>
         </div>
         <Zigzag side="bottom" />
       </div>

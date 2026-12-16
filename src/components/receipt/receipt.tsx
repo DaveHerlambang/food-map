@@ -75,7 +75,7 @@ export function StatusText({ tone, children }: { tone: Tone; children: React.Rea
 /** App version, printed small at the bottom-left of the receipt. Source: package.json. */
 export function VersionStamp({ className }: { className?: string }) {
   return (
-    <p className={cn("text-[10px] tracking-[0.14em] text-ink-muted", className)}>
+    <p className={cn("text-[11px] tracking-[0.14em] text-ink-muted", className)}>
       V{process.env.NEXT_PUBLIC_APP_VERSION}
     </p>
   )

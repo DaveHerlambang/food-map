@@ -57,10 +57,11 @@ export function clusterPoints(
 }
 
 /**
- * The drawn size of a pile (ClusterMarker): 60 px of paper plus the two
- * sheets peeking out 4 and 8 px, 60 px tall. Keep in step with cluster-marker.tsx.
+ * The drawn size of a pile (ClusterMarker): 68 px of paper plus the two
+ * sheets peeking out 4 and 8 px, 66 px tall (11 px labels). Keep in step with
+ * cluster-marker.tsx.
  */
-export const PILE_SIZE = { w: 68, h: 60 }
+export const PILE_SIZE = { w: 76, h: 66 }
 
 export function overlaps(a: ScreenPoint, b: ScreenPoint, gap: Gap): boolean {
   return (
@@ -70,12 +71,13 @@ export function overlaps(a: ScreenPoint, b: ScreenPoint, gap: Gap): boolean {
 
 /**
  * The visible size of a compact (phone) pin, from PlaceMarker's compact
- * classes: 9 px IBM Plex Mono with 0.05em tracking is 5.85 px a character; the
- * name row adds the visited icon, a gap and padding (22 px); the receipt is
- * 72–136 px wide (min-w-[4.5rem] / max-w-[8.5rem]) and 37 px tall (two 15 px
- * lines, 2 px top padding, 5 px of torn edge). Keep in step with that file.
+ * classes: 11 px IBM Plex Mono with 0.05em tracking is 7.15 px a character
+ * (0.6em + 0.05em); the name row adds the visited icon, a gap and padding
+ * (24 px); the receipt is 80–160 px wide (min-w-[5rem] / max-w-[10rem]) and
+ * 41 px tall (two 17 px lines, 2 px top padding, 5 px of torn edge). Keep in
+ * step with that file.
  */
-export const COMPACT_PIN = { minW: 72, maxW: 136, h: 37, perChar: 5.85, extra: 22 }
+export const COMPACT_PIN = { minW: 80, maxW: 160, h: 41, perChar: 7.15, extra: 24 }
 
 export function compactPinWidth(name: string): number {
   const raw = COMPACT_PIN.extra + COMPACT_PIN.perChar * name.trim().length

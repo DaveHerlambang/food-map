@@ -87,7 +87,7 @@ export function PlaceMarker({
           style={body}
           className={cn(
             "flex flex-col font-mono leading-none transition-transform",
-            small ? "max-w-[8.5rem]" : "max-w-[13rem]",
+            small ? "max-w-[10rem]" : "max-w-[13rem]",
             // a drop shadow (not a box shadow) so the torn teeth cast one too
             // kept tight: a wide blur under the teeth reads as a grey band
             !dim && "drop-shadow-[0_2px_3px_rgba(0,0,0,0.45)]",
@@ -99,7 +99,7 @@ export function PlaceMarker({
               // paper all round, so the dark header reads as printed on the
               // receipt instead of melting into the dark map
               "flex flex-col bg-(--pin-body)",
-              small ? "min-w-[4.5rem] px-[2px] pt-[2px]" : "min-w-[5.5rem] px-[3px] pt-[3px]",
+              small ? "min-w-[5rem] px-[2px] pt-[2px]" : "min-w-[5.5rem] px-[3px] pt-[3px]",
               dim && "outline-1 -outline-offset-1 outline-pin-dim-border",
               state.status === "unknown" && "outline-dashed",
               selected && "shadow-[0_0_0_2px_var(--chrome),0_0_0_4px_var(--chrome-fg)]",
@@ -108,7 +108,7 @@ export function PlaceMarker({
             <span
               className={cn(
                 "flex justify-between rounded-[1px] font-bold tracking-[0.05em] tabular-nums",
-                small ? "gap-2 p-[3px] text-[9px]" : "gap-2.5 p-1 text-[10px]",
+                small ? "gap-2 p-[3px] text-[11px]" : "gap-2.5 p-1 text-[11px]",
                 HEADER[state.status],
               )}
             >
@@ -118,21 +118,21 @@ export function PlaceMarker({
             <span
               className={cn(
                 "flex min-w-0 items-center gap-1 uppercase tracking-[0.05em]",
-                small ? "px-[3px] pt-1 pb-[2px] text-[9px]" : "px-1 pt-[5px] pb-[3px] text-[10px]",
+                small ? "px-[3px] pt-1 pb-[2px] text-[11px]" : "px-1 pt-[5px] pb-[3px] text-[11px]",
                 dim ? "font-medium text-pin-dim" : "font-bold text-ink",
               )}
             >
-              {small && <VisitIcon aria-hidden className="size-2 shrink-0" strokeWidth={3.5} />}
+              {small && <VisitIcon aria-hidden className="size-2.5 shrink-0" strokeWidth={3.5} />}
               <span className="truncate">{place.name}</span>
             </span>
             {!small && (
               <span
                 className={cn(
-                  "mx-1 flex items-center gap-1 border-t border-dashed pt-[3px] pb-0.5 text-[8px] font-semibold tracking-[0.12em]",
+                  "mx-1 flex items-center gap-1 border-t border-dashed pt-[3px] pb-0.5 text-[11px] font-semibold tracking-[0.1em]",
                   dim ? "border-pin-dim-border text-pin-dim" : "border-ink/35 text-ink",
                 )}
               >
-                <VisitIcon aria-hidden className="size-2" strokeWidth={visited ? 3.5 : 3} />
+                <VisitIcon aria-hidden className="size-2.5" strokeWidth={visited ? 3.5 : 3} />
                 {visited ? "VISITED" : "WISHLIST"}
               </span>
             )}

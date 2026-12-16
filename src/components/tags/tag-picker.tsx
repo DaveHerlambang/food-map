@@ -24,7 +24,7 @@ export function TagPicker({
     <div className="flex flex-col gap-3">
       {groupTags(tags).map((group) => (
         <div key={group.category} className="flex flex-col gap-1.5">
-          <p className="text-[10px] font-bold tracking-[0.14em] text-ink-muted">{group.label}</p>
+          <p className="text-[11px] font-bold tracking-[0.14em] text-ink-muted">{group.label}</p>
           <div className="flex flex-wrap gap-1.5">
             {group.tags.map((t) => (
               <button

@@ -125,11 +125,11 @@ export function HoursEditor({
                 type="button"
                 aria-label="Remove these different hours"
                 onClick={() => setDraft((d) => ({ ...d, exceptions: d.exceptions.filter((_, j) => j !== i) }))}
-                className="absolute right-1 top-1 flex size-9 items-center justify-center rounded-sm text-ink-muted hover:bg-paper-2 hover:text-ink"
+                className="absolute right-0.5 top-0.5 flex size-11 items-center justify-center rounded-sm text-ink-muted hover:bg-paper-2 hover:text-ink"
               >
                 <X className="size-4" />
               </button>
-              <div className="flex flex-wrap gap-1.5 pr-9">
+              <div className="flex flex-wrap gap-1.5 pr-11">
                 {WEEK_ORDER.filter((d) => draft.openDays.includes(d)).map((d) => {
                   const mine = e.days.includes(d)
                   const taken = !mine && draft.exceptions.some((o, j) => j !== i && o.days.includes(d))
@@ -206,7 +206,7 @@ function GroupFields({ group, onChange }: { group: HoursGroup; onChange: (group:
             <span aria-hidden>→</span>
             <TimeInput label={i === 0 ? "Closes" : `Shift ${i + 1} closes`} value={s.close} onChange={(close) => setShift(i, { close })} />
             {crossesMidnight(s) && s.close !== s.open && (
-              <span className="bg-lime px-1 py-0.5 text-[9px] font-bold tracking-[0.1em]">
+              <span className="bg-lime px-1 py-0.5 text-[11px] font-bold tracking-[0.1em]">
                 {s.close === 0 ? "MIDNIGHT" : "NEXT DAY"}
               </span>
             )}
@@ -215,7 +215,7 @@ function GroupFields({ group, onChange }: { group: HoursGroup; onChange: (group:
                 type="button"
                 aria-label="Remove this shift"
                 onClick={() => onChange({ ...group, shifts: group.shifts.filter((_, j) => j !== i) })}
-                className="ml-auto flex size-9 items-center justify-center rounded-sm text-ink-muted hover:bg-paper-2 hover:text-ink"
+                className="ml-auto flex size-11 items-center justify-center rounded-sm text-ink-muted hover:bg-paper-2 hover:text-ink"
               >
                 <X className="size-4" />
               </button>

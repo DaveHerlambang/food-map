@@ -36,16 +36,16 @@ export function ViceCluster({
           className={cn(
             "flex size-[52px] items-center justify-center rounded-full text-[27px] font-extrabold shadow-[0_3px_8px_rgba(0,0,0,0.4)]",
             muted
-              ? "bg-[#4A5070] text-[#D6DAEC] ring-4 ring-[#B7BDD8]"
-              : "bg-[#262B45] text-white ring-4 ring-white",
+              ? "bg-pin-dim-border text-note ring-4 ring-ink-muted"
+              : "bg-paper text-ink ring-4 ring-ink",
           )}
         >
           {total}
         </span>
         <span
           className={cn(
-            "px-1.5 py-[3px] text-[13px] font-extrabold tracking-[0.06em] text-[#1E2238]",
-            muted ? "bg-[#D6DAEC]" : "bg-[#EEA3C3]",
+            "px-1.5 py-[3px] text-[13px] font-extrabold tracking-[0.06em] text-asphalt",
+            muted ? "bg-note" : "bg-tint",
           )}
         >
           {muted ? "CLOSED" : `${open} OPEN`}

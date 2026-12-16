@@ -65,11 +65,11 @@ export function PinPicker({
       >
         <span className="flex flex-col drop-shadow-[0_2px_3px_rgba(0,0,0,0.45)]">
           <span className="flex min-w-[6rem] max-w-[13rem] flex-col bg-paper px-[3px] pt-[3px]">
-            <span className="flex justify-between gap-2.5 rounded-[1px] bg-asphalt px-1 py-1 text-[10px] font-bold tracking-[0.05em] text-lime">
+            <span className="flex justify-between gap-2.5 rounded-[1px] bg-asphalt px-1 py-1 text-[11px] font-bold tracking-[0.05em] text-lime">
               <span>NEW</span>
               <span>PLACE</span>
             </span>
-            <span className="truncate px-1 pb-[3px] pt-[5px] text-[10px] font-bold uppercase tracking-[0.05em] text-ink">
+            <span className="truncate px-1 pb-[3px] pt-[5px] text-[11px] font-bold uppercase tracking-[0.05em] text-ink">
               {name.trim() || "NAME IT BELOW"}
             </span>
           </span>

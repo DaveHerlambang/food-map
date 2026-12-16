@@ -88,15 +88,18 @@ export function ViceBlip({
           width={width}
           height={Math.round(80 * s)}
           viewBox="0 0 84 80"
-          className="absolute left-0 top-0 overflow-visible drop-shadow-[0_2px_3px_rgba(0,0,0,0.4)]"
+          className="absolute left-0 top-0 overflow-visible"
         >
+          {/* its shadow, drawn rather than filtered: a CSS drop-shadow on every
+              blip costs a filter pass per marker on each frame of a pan */}
+          <path d="M42 15c-11.6 0-20 8.4-20 19.4 0 13.6 20 31.6 20 31.6s20-18 20-31.6C62 23.4 53.6 15 42 15z" transform="translate(0 2.5)" fill="#000" fillOpacity="0.32" />
           {state.status === "open" && (
             <circle
               cx="42"
               cy="38"
               r="29"
               fill="none"
-              stroke={selected ? "#E5639A" : "#FFFFFF"}
+              className={selected ? "stroke-primary" : "stroke-ink"}
               strokeWidth="4"
               strokeDasharray="150 32"
               strokeLinecap="round"
@@ -109,7 +112,7 @@ export function ViceBlip({
               cy="38"
               r="29"
               fill="none"
-              stroke="#FF9B42"
+              className="stroke-barbados"
               strokeWidth="4"
               strokeDasharray={`${arc * circumference} ${circumference}`}
               strokeLinecap="round"
@@ -117,19 +120,18 @@ export function ViceBlip({
             />
           )}
           {state.status === "unknown" && (
-            <circle cx="42" cy="38" r="29" fill="none" stroke="#FFFFFF" strokeOpacity="0.8" strokeWidth="3" strokeDasharray="4 6" />
+            <circle cx="42" cy="38" r="29" fill="none" className="stroke-ink" strokeOpacity="0.8" strokeWidth="3" strokeDasharray="4 6" />
           )}
           <path
             d="M42 15c-11.6 0-20 8.4-20 19.4 0 13.6 20 31.6 20 31.6s20-18 20-31.6C62 23.4 53.6 15 42 15z"
-            fill={dim ? "#4A5070" : "#262B45"}
-            stroke={selected ? "#E5639A" : "none"}
+            className={cn(dim ? "fill-pin-dim-border" : "fill-paper", selected ? "stroke-primary" : "stroke-none")}
             strokeWidth="2.5"
           />
           {/* the symbol fills the pin's head: 28 px on a 40 px head, centred on it */}
           <g
             transform="translate(28 20.4) scale(1.17)"
             fill="none"
-            stroke={dim ? "#8A90AC" : isSweetOrDrink(glyph) ? "#B89CFF" : "#F07AAE"}
+            className={dim ? "stroke-pin-dim" : isSweetOrDrink(glyph) ? "stroke-glyph-sweet" : "stroke-glyph-food"}
             strokeWidth="2.1"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -138,11 +140,11 @@ export function ViceBlip({
           </g>
           {visited ? (
             <>
-              <circle cx="61" cy="17" r="10" fill="#3FD0B4" stroke="#FFFFFF" strokeWidth="2" />
-              <path d="M56.5 17.2l3 3 5.5-6" fill="none" stroke="#1C2036" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="61" cy="17" r="10" className="fill-lime stroke-ink" strokeWidth="2" />
+              <path d="M56.5 17.2l3 3 5.5-6" fill="none" className="stroke-asphalt" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
             </>
           ) : (
-            <path d={HEART} transform="translate(47.5 4) scale(1.12)" fill="#E5639A" stroke="#FFFFFF" strokeWidth="2.2" strokeLinejoin="round" />
+            <path d={HEART} transform="translate(47.5 4) scale(1.12)" className="fill-primary stroke-ink" strokeWidth="2.2" strokeLinejoin="round" />
           )}
         </svg>
         <span
@@ -150,10 +152,10 @@ export function ViceBlip({
           className={cn(
             "absolute -inset-x-6 whitespace-nowrap text-center font-extrabold tracking-[0.02em] [paint-order:stroke_fill]",
             selected
-              ? "text-[17px] [-webkit-text-stroke:4px_#1C2036]"
-              : "text-[13px] [-webkit-text-stroke:3px_#1C2036]",
-            state.status === "open" ? "text-[#3FD0B4]" : state.status === "closing" ? "text-[#FF9B42]" : "text-white",
-            label && "text-white",
+              ? "text-[17px] [-webkit-text-stroke:4px_var(--asphalt)]"
+              : "text-[13px] [-webkit-text-stroke:3px_var(--asphalt)]",
+            state.status === "open" ? "text-lime" : state.status === "closing" ? "text-barbados" : "text-ink",
+            label && "text-ink",
           )}
         >
           {text}

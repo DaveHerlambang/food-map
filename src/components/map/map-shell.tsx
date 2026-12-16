@@ -23,12 +23,14 @@ import {
 import { CollapsedBar, ReceiptHeader, ReceiptTitle } from "@/components/sheet/receipt-header"
 import { useFilters } from "@/hooks/use-filters"
 import { useGeolocation } from "@/hooks/use-geolocation"
+import { requestCompass } from "@/hooks/use-heading"
 import { useLook } from "@/hooks/use-look"
 import { useMapTheme } from "@/hooks/use-map-theme"
 import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/use-media-query"
 import { usePersistentFlag } from "@/hooks/use-persistent-flag"
 import { useNow } from "@/hooks/use-now"
 import { activeFilterCount, resolveTarget, targetLabel } from "@/lib/filters"
+import { applyThemeColor } from "@/lib/theme-color"
 import type { LatLng } from "@/lib/geo"
 import { pinLabel, pinStatus, receiptKm } from "@/lib/places/format"
 import { computePins, sortPins, type Pin, type SortKey } from "@/lib/places/pins"
@@ -43,6 +45,7 @@ import { BLIP_SMALL, ViceBlip } from "@/components/vice/vice-blip"
 import { AddedToast, VisitedBanner } from "@/components/vice/vice-banner"
 import { VICE_PILE, ViceCluster } from "@/components/vice/vice-cluster"
 import { ViceOrigin } from "@/components/vice/vice-origin"
+import { QuestCard } from "@/components/vice/quest-card"
 
 type ShellProps = {
   places: Place[]
@@ -101,6 +104,9 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
     const zoom = map?.getZoom()
     if (center && zoom !== undefined) setCamera({ center: center.toJSON(), zoom })
   }
+  // the browser bar follows the map under it
+  useEffect(() => applyThemeColor(vice, theme === "light"), [vice, theme])
+
   function toggleTheme() {
     keepCamera()
     setTheme(theme === "dark" ? "light" : "dark")
@@ -165,7 +171,7 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
   const matchCount = pins.filter((p) => p.matches).length
   const selected = pins.find((p) => p.place.id === selectedId)
 
-  // ── clusters (phones) ──
+  // ── clusters (phones; on the web too in Vice, whose blips are bigger than pins) ──
   // Regrouped when the map comes to rest, not on every frame of a zoom.
   const [zoom, setZoom] = useState<number | null>(null)
   useEffect(() => {
@@ -176,8 +182,8 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
 
   const pinById = new Map(visibleOnMap.map((p) => [p.place.id, p]))
   const projection =
-    !isDesktop && zoom !== null && zoom < CLUSTER_MAX_ZOOM ? map?.getProjection() : undefined
-  // null = no grouping: every pin on its own (web, close zoom, map not ready)
+    (!isDesktop || vice) && zoom !== null && zoom < CLUSTER_MAX_ZOOM ? map?.getProjection() : undefined
+  // null = no grouping: every pin on its own (receipt on the web, close zoom, map not ready)
   const groups =
     projection && zoom !== null
       ? clusterPoints(
@@ -227,7 +233,8 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
           key={pin.place.id}
           pin={pin}
           selected={selected}
-          compact={!isDesktop}
+          // piled: overlaps are handled, so every blip on its own always shows
+          compact={!isDesktop || groups !== null}
           label={selected && pin.trip ? receiptKm(pin.trip.km) : undefined}
           onSelect={select}
         />
@@ -259,9 +266,9 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
     const before = map.getZoom() ?? 0
     map.fitBounds(bounds, {
       top: 90,
-      left: 40,
+      left: panelOpen ? SIDE_PANEL_PX + 40 : 40,
       right: 40,
-      bottom: Math.round(sheetHeightPx(level, window.innerHeight)) + 40,
+      bottom: isDesktop ? 40 : Math.round(sheetHeightPx(level, window.innerHeight)) + 40,
     })
     google.maps.event.addListenerOnce(map, "idle", () => {
       // all in (nearly) one spot: fitting doesn't get closer, so just zoom in
@@ -327,6 +334,7 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
     if (origin.kind === "here") {
       panOnFix.current = true
       geo.locate()
+      if (vice) requestCompass() // iOS asks for the compass only from a tap (the arrow on your location)
     } else if (origin.position) {
       focus(origin.position)
     }
@@ -358,6 +366,8 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
     <PlaceHeader
       pin={selected}
       people={people}
+      // Vice on phones: the quest floats over the map instead (QuestCard)
+      quest={isDesktop}
       onClose={() => setSelectedId(null)}
       onEdit={() => setEditing(true)}
     />
@@ -420,6 +430,8 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-map">
+      {/* the page's title for screen readers; the visible one changes with the device */}
+      <h1 className="sr-only">Food Map</h1>
       <MapCanvas
         theme={theme}
         vice={vice}
@@ -432,7 +444,12 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
       >
         {origin.position && (
           vice ? (
-            <ViceOrigin position={origin.position} kind={origin.kind} label={origin.label} icon={anchor?.icon} />
+            <ViceOrigin
+              position={origin.position}
+              kind={origin.kind}
+              label={origin.label}
+              icon={anchor?.icon}
+            />
           ) : (
             <OriginMarker position={origin.position} kind={origin.kind} label={origin.label} icon={anchor?.icon} />
           )
@@ -495,7 +512,7 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
             {origin.kind === "here" && origin.position && (
               <span aria-hidden className="size-2 shrink-0 rounded-full bg-lime shadow-[0_0_0_1.5px_var(--ink)]" />
             )}
-            <span className="shrink-0 text-[9px] tracking-[0.14em] text-ink-muted">FROM</span>
+            <span className="shrink-0 text-[11px] tracking-[0.14em] text-ink-muted">FROM</span>
             <span className="truncate">
               {origin.label}
               {origin.kind === "here" && !origin.position && " (OFF)"}
@@ -523,31 +540,37 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
         </div>
       </div>
 
-      {/* Notice, under the top controls. The live region stays mounted so
-          screen readers announce each new message. */}
+      {/* Under the top controls: the notice, then (Vice, phones) the open
+          place's quest. The live region stays mounted so screen readers
+          announce each new message. */}
       <div
-        role="status"
-        aria-live="polite"
         className={cn(
-          "pointer-events-none absolute inset-x-3 top-[calc(max(0.75rem,env(safe-area-inset-top))+3.5rem)] flex justify-center lg:right-5 lg:top-20",
+          "pointer-events-none absolute inset-x-3 top-[calc(max(0.75rem,env(safe-area-inset-top))+3.5rem)] flex flex-col items-center lg:right-5 lg:top-20",
           panelOpen ? "lg:left-[27rem]" : "lg:left-5",
         )}
       >
-        {notice &&
-          (vice && notice.kind === "visited" ? (
-            <VisitedBanner name={notice.name} rated={notice.rated} />
-          ) : vice && notice.kind === "added" ? (
-            <AddedToast name={notice.name} />
-          ) : (
-            <p
-              className={cn(
-                onMap,
-                "h-auto max-w-full px-3 py-2.5 text-xs font-bold uppercase tracking-[0.04em] hover:bg-paper",
-              )}
-            >
-              <span className="truncate">{noticeText(notice)}</span>
-            </p>
-          ))}
+        <div role="status" aria-live="polite" className="flex w-full justify-center">
+          {notice &&
+            (vice && notice.kind === "visited" ? (
+              <VisitedBanner name={notice.name} rated={notice.rated} />
+            ) : vice && notice.kind === "added" ? (
+              <AddedToast name={notice.name} />
+            ) : (
+              <p
+                className={cn(
+                  onMap,
+                  "h-auto max-w-full px-3 py-2.5 text-xs font-bold uppercase tracking-[0.04em] hover:bg-paper",
+                )}
+              >
+                <span className="truncate">{noticeText(notice)}</span>
+              </p>
+            ))}
+        </div>
+        {vice && !isDesktop && !placing && selected && level !== "full" && (
+          <div className={cn("flex w-full justify-center", notice && "mt-2")}>
+            <QuestCard key={selected.place.id} pin={selected} people={people} onOpen={() => setLevel("half")} />
+          </div>
+        )}
       </div>
 
       {placing ? (

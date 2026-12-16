@@ -244,7 +244,7 @@ function EditForm({
             </Button>
           </div>
           <div className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label="Category of the new tag">
-            <span className="mr-1 text-[10px] font-bold tracking-[0.14em] text-ink-muted">NEW TAG IN</span>
+            <span className="mr-1 text-[11px] font-bold tracking-[0.14em] text-ink-muted">NEW TAG IN</span>
             {TAG_CATEGORIES.map((c) => (
               <button
                 key={c}
@@ -253,7 +253,7 @@ function EditForm({
                 aria-checked={newCategory === c}
                 onClick={() => setNewCategory(c)}
                 className={cn(
-                  "h-7 rounded-sm px-2 text-[10px] font-bold",
+                  "h-7 rounded-sm px-2 text-[11px] font-bold",
                   newCategory === c ? "bg-ink text-paper" : "text-ink hover:bg-paper-2",
                 )}
               >

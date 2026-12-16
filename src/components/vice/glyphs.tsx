@@ -34,8 +34,7 @@ export function Heart({ filled = true, size = 16 }: { filled?: boolean; size?: n
     >
       <path
         d={HEART}
-        fill={filled ? "#E5639A" : "none"}
-        stroke={filled ? "none" : "#6B729A"}
+        className={filled ? "fill-primary stroke-none" : "fill-none stroke-heart-empty"}
         strokeWidth={filled ? 0 : 2}
       />
     </svg>

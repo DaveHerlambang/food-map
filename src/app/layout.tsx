@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, IBM_Plex_Mono, Inter } from "next/font/google";
 import { splashStartupImages } from "@/lib/splash-screens";
+import { THEME_COLORS } from "@/lib/theme-color";
 import "./globals.css";
 
 // Struk v2: one typeface, like a receipt printer.
@@ -44,13 +45,14 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#17171a",
+  themeColor: THEME_COLORS.receipt.dark, // switched per theme by themeScript and the menu
 };
 
 // Apply the saved light/dark map theme and the Vice theme before first paint
-// (no flash). Must match MAP_THEME_KEY in src/hooks/use-map-theme.ts and
-// VICE_KEY in src/hooks/use-look.ts.
-const themeScript = `try{var d=document.documentElement;if(localStorage.getItem("foodmap.lightMap")==="1")d.dataset.mapTheme="light";if(localStorage.getItem("foodmap.vice")==="1")d.dataset.look="vice"}catch(e){}`;
+// (no flash), and the browser bar color to match (again once the meta tag is
+// parsed, in case it comes after this script). Must match MAP_THEME_KEY in
+// src/hooks/use-map-theme.ts and VICE_KEY in src/hooks/use-look.ts.
+const themeScript = `try{var d=document.documentElement,l=localStorage.getItem("foodmap.lightMap")==="1",v=localStorage.getItem("foodmap.vice")==="1";if(l)d.dataset.mapTheme="light";if(v)d.dataset.look="vice";var c=${JSON.stringify(THEME_COLORS)}[v?"vice":"receipt"][l?"light":"dark"],s=function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",c)};s();document.addEventListener("DOMContentLoaded",s)}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

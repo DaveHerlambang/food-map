@@ -57,7 +57,7 @@ export function OriginMarker({
             <AnchorGlyph icon={icon ?? "pin"} className="relative size-3.5" />
           )}
         </span>
-        <span className="max-w-32 truncate bg-paper px-1 py-0.5 text-[8px] font-bold uppercase tracking-[0.12em] text-ink shadow-[0_1px_3px_rgba(0,0,0,0.35)]">
+        <span className="max-w-32 truncate bg-paper px-1 py-0.5 text-[11px] font-bold uppercase tracking-[0.12em] text-ink shadow-[0_1px_3px_rgba(0,0,0,0.35)]">
           {here ? "YOU" : label}
         </span>
       </span>

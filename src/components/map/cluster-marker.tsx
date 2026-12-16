@@ -47,13 +47,13 @@ export function ClusterMarker({
           <span aria-hidden className={cn(sheet, "translate-x-1 -translate-y-1", !muted && "bg-[#dcd6c8]")} />
           <span
             className={cn(
-              "relative flex min-w-[3.75rem] flex-col bg-(--pin-body) px-[2px] pt-[2px]",
+              "relative flex min-w-[4.25rem] flex-col bg-(--pin-body) px-[2px] pt-[2px]",
               muted && "outline-1 -outline-offset-1 outline-pin-dim-border",
             )}
           >
             <span
               className={cn(
-                "rounded-[1px] px-1 py-[3px] text-center text-[9px] font-bold tracking-[0.08em] whitespace-nowrap",
+                "rounded-[1px] px-1 py-[3px] text-center text-[11px] font-bold tracking-[0.08em] whitespace-nowrap",
                 muted ? "border-b border-dashed border-pin-dim-border text-pin-dim" : "bg-asphalt text-lime",
               )}
             >
@@ -61,7 +61,7 @@ export function ClusterMarker({
             </span>
             <span className={cn("px-1 pt-1 pb-[2px] text-center text-[13px] font-bold", muted ? "text-pin-dim" : "text-ink")}>
               {total}
-              <span className="mt-0.5 block text-[7px] tracking-[0.14em]">PLACES</span>
+              <span className="mt-0.5 block text-[11px] tracking-[0.1em]">PLACES</span>
             </span>
           </span>
           <span aria-hidden className="zigzag-pin relative" />

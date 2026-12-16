@@ -8,6 +8,13 @@
  * Lime is too light to be text on paper: it only ever sits BEHIND ink.
  */
 
+/*
+ * The app draws its own themes and ignores the phone's dark mode. Tailwind's
+ * `dark:` would otherwise follow it and turn the shadcn inputs grey; tied to a
+ * `.dark` class that is never set, those styles never apply.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Vice theme (game map): `vice:` styles apply while <html data-look="vice">. */
 @custom-variant vice (&:where([data-look="vice"], [data-look="vice"] *));
 
@@ -22,6 +29,12 @@
   --color-lime: var(--lime);
   --color-barbados: var(--barbados);
   --color-tint: var(--tint);
+  /* Vice-only colors (defined under [data-look="vice"]) */
+  --color-gold: var(--gold);
+  --color-glyph-food: var(--glyph-food);
+  --color-glyph-sweet: var(--glyph-sweet);
+  --color-heart-empty: var(--heart-empty);
+  --color-note: var(--note);
 
   /* everything drawn ON the map: switches with the light/dark map theme */
   --color-map: var(--map);
@@ -40,6 +53,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -84,6 +98,7 @@
   --popover-foreground: var(--ink);
   --primary: var(--ink);
   --primary-foreground: var(--paper);
+  --primary-hover: color-mix(in srgb, var(--ink) 80%, var(--paper));
   --secondary: var(--paper-2);
   --secondary-foreground: var(--ink);
   --muted: var(--paper-2);
@@ -126,15 +141,16 @@
   --paper-2: #2f3555;
   --ink: #ffffff;
   --ink-muted: #b7bdd8; /* 7.6:1 on the panel */
-  --rule: #434a70;
-  --asphalt: #1e2238;
+  --rule: #434a70; /* decorative only (dashes, leaders) */
+  --asphalt: #1e2238; /* also the stroke round labels and glyphs on the map */
   --lime: #3fd0b4; /* open; text on it is navy */
   --barbados: #ff9b42; /* closing soon; 6.7:1 on the panel */
   --tint: #eea3c3;
-  --primary: #e5639a;
+  --primary: #e5639a; /* fills and rules; as small text it is 4.4:1, so use --tint */
   --primary-foreground: #1e2238;
+  --primary-hover: #ec7aab; /* lighter, not see-through: navy on it stays 5.9:1 */
   --destructive: #ff8c98;
-  --input: #434a70;
+  --input: #7880ab; /* field and toggle edges: 3.6:1 on the panel */
   --ring: #e5639a;
   --map: #262b45; /* Vice Night land */
   --chrome: #262b45;
@@ -142,6 +158,11 @@
   --chrome-hover: #2f3555;
   --pin-dim: #8a90ac;
   --pin-dim-border: #4a5070;
+  --gold: #ffc93c; /* the VISITED banner */
+  --glyph-food: #f07aae; /* a blip's symbol: food */
+  --glyph-sweet: #b89cff; /* drinks and desserts */
+  --heart-empty: #8a90ac; /* an unrated heart: 4.4:1 on the panel */
+  --note: #e3e6f3; /* a review's note */
   /* the made-up map behind the sign-in card (Vice Night) */
   --vm-land: #232842;
   --vm-block: #2f3558;
@@ -174,17 +195,17 @@
    highlighter (teal here) keeps navy text. Unlayered, so they win over the
    utilities; a component that wants otherwise uses `vice:!…`. */
 [data-look="vice"] .border-ink {
-  border-color: #434a70;
+  border-color: var(--input);
 }
 [data-look="vice"] .bg-ink {
-  background-color: #e5639a;
-  border-color: #e5639a;
+  background-color: var(--primary);
+  border-color: var(--primary);
 }
 [data-look="vice"] .text-paper {
-  color: #1e2238;
+  color: var(--asphalt);
 }
 [data-look="vice"] .bg-lime {
-  color: #1e2238;
+  color: var(--asphalt);
 }
 /* titles, buttons and bold labels in condensed caps; running text stays Inter */
 [data-look="vice"] :is(h1, h2, h3, button, mark, .font-bold) {
@@ -192,7 +213,7 @@
 }
 /* no torn paper: a hot-pink rule on top of every panel instead */
 [data-look="vice"] .zigzag-top {
-  background: linear-gradient(to bottom, transparent 6px, #e5639a 6px);
+  background: linear-gradient(to bottom, transparent 6px, var(--primary) 6px);
 }
 [data-look="vice"] .zigzag-bottom {
   background: none;

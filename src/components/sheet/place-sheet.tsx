@@ -144,7 +144,7 @@ export function SidePanel({
       aria-label="Places"
       inert={collapsed}
       className={cn(
-        "absolute bottom-5 left-5 top-5 z-10 flex w-[25rem] flex-col text-ink drop-shadow-[0_12px_32px_rgba(0,0,0,0.55)] transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "absolute bottom-5 left-5 top-5 z-10 flex w-[25rem] flex-col text-ink drop-shadow-[0_12px_32px_rgba(0,0,0,0.55)] transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
         collapsed && "pointer-events-none -translate-x-[calc(100%+2rem)] opacity-0",
       )}
     >
@@ -155,12 +155,12 @@ export function SidePanel({
           onClick={onCollapse}
           aria-label="Hide the list"
           title="Hide the list"
-          className="absolute right-3 top-3 z-10 flex size-9 items-center justify-center rounded-sm text-ink-muted hover:bg-paper-2 hover:text-ink"
+          className="absolute right-2 top-2 z-10 flex size-11 items-center justify-center rounded-sm text-ink-muted hover:bg-paper-2 hover:text-ink"
         >
           <PanelLeftClose className="size-5" />
         </button>
         {/* --header-reserve keeps a place's name clear of the hide button above */}
-        <div className="shrink-0 px-6 pt-4 [--header-reserve:2.25rem]">{header}</div>
+        <div className="shrink-0 px-6 pt-4 [--header-reserve:2.75rem]">{header}</div>
         <div
           ref={bodyRef}
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6 [scrollbar-color:var(--rule)_transparent] [scrollbar-width:thin]"
