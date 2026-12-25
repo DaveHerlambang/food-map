@@ -37,9 +37,9 @@ The map shows only our own pins, centered on Surabaya. Not a native app: it runs
 | 0.8.0 | Home screen app (PWA), data export, error and not-found pages, clusters tightened on phones |
 | 0.9.0 | The Vice theme: a game-map look for the whole app, switched on in the menu |
 | 0.10.0 | Search the list: by name, tag or note, with the map following the results |
-| 1.0.0 | Deployed to Vercel after 1–2 weeks of real use, with what that use turns up fixed |
+| 1.0.0 | First stable release: the app as it stands after real use on Vercel, with what that use turned up fixed |
 
-`1.0.0` is reached when: both members use it on their own phones for 1–2 weeks; every curated place is on the map with hours (from Google or set by hand); the daily cron has run on Vercel without errors; and no known bug loses or hides data.
+`1.0.0` was reached on 2026-12-26, when all of these were met: both members use it on their own phones for 1–2 weeks; every curated place is on the map with hours (from Google or set by hand); the daily cron has run on Vercel without errors; and no known bug loses or hides data.
 
 ## Documentation
 
@@ -109,3 +109,4 @@ Rules:
 | 0.9.2 | 2026-12-16 | Vice: piles on the web too, a compass arrow for your location, the quest card floating over the map on phones. Both looks: text fields no longer turn grey when the phone is in dark mode (the app ignores the system's dark mode). Accessibility pass: field and toggle edges in Vice reach 3:1, small pink text uses the lighter pink, Vice's button hover stays readable, no text under 11 px (receipt pins and piles grow a little to fit), 44 px close buttons, a page title for screen readers, the side panel no longer slides when reduced motion is on, and the browser bar takes the map's color in each theme |
 | 0.10.0 | 2026-12-17 | Search over your own places at the top of the list (name, tags, notes); filters pause while searching, the map shows only the results, Enter opens the only result or fits several on the map, and nothing found offers "Add" with that name typed in |
 | 0.10.1 | 2026-12-26 | Vice: placing a pin by hand shows a blip with a plus instead of a receipt, and rows of content (places, search results, the quest card) use Inter for their details, with only names and labels in condensed caps |
+| 1.0.0 | 2026-12-26 | First stable release. The conditions for it (see Roadmap) are met; no features or behavior change from 0.10.1 |

@@ -6,7 +6,7 @@ import { parseFilters, serializeFilters, type Filters } from "@/lib/filters"
 
 /**
  * Filter state, mirrored to the URL (?at=22:00&stay=60&open=1…) so a refresh
- * keeps it and a link can be sent to your partner. Uses the native History
+ * keeps it and a link can be shared. Uses the native History
  * API, which Next.js syncs with useSearchParams without refetching the page.
  */
 export function useFilters() {
