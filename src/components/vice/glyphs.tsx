@@ -1,5 +1,8 @@
 import type { BlipGlyph } from "@/lib/places/blip-glyph"
 
+/** The map pin every blip is drawn on, in an 84 × 80 box: head centred on (42, 34), tip at (42, 66). */
+export const PIN = "M42 15c-11.6 0-20 8.4-20 19.4 0 13.6 20 31.6 20 31.6s20-18 20-31.6C62 23.4 53.6 15 42 15z"
+
 /**
  * Vice theme symbols: one line weight (2.4 on a 24 grid), round ends, so they
  * stay readable at 16 px inside a blip. Drawn for this app.

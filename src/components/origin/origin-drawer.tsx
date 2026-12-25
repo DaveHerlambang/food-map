@@ -17,7 +17,7 @@ import type { Anchor } from "@/lib/places/types"
 
 type From = "here" | number
 
-/** "Distances from…": your GPS location, or a saved place like "Her office". */
+/** "Distances from…": your GPS location, or a saved place like "Office". */
 export function OriginDrawer({
   open,
   onOpenChange,
@@ -228,7 +228,7 @@ function AddAnchor({
   onSaved: (anchor: Anchor) => void
 }) {
   const [name, setName] = useState("")
-  // follows the name ("Her office" → work) until you pick one yourself
+  // follows the name ("Office" → work) until you pick one yourself
   const [pickedIcon, setPickedIcon] = useState<AnchorIcon | null>(null)
   const icon = pickedIcon ?? guessAnchorIcon(name) ?? "pin"
   const [spot, setSpot] = useState<(LatLng & { label: string }) | null>(null)
@@ -295,7 +295,7 @@ function AddAnchor({
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Her office"
+                placeholder="e.g. Office"
                 maxLength={40}
                 className="h-12 text-base"
               />
@@ -328,7 +328,7 @@ function AddAnchor({
                 if (!result.ok) return result.error
                 const label = s.main || result.address || "Selected place"
                 setSpot({ lat: result.lat, lng: result.lng, label })
-                // a head start on the name; you'll usually rename it ("Her office")
+                // a head start on the name; you'll usually rename it ("Office")
                 if (!name.trim() && s.main) setName(s.main.slice(0, 40))
                 setError(null)
                 return null

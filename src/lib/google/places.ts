@@ -123,7 +123,7 @@ export type PlaceDetails = {
 
 /**
  * Coordinates + address only — "Place Details Essentials" (10,000 free/month),
- * much cheaper than getPlaceDetails. Used for saved locations like "Her office".
+ * much cheaper than getPlaceDetails. Used for saved locations like "Office".
  */
 export async function getPlaceLocation(placeId: string, sessionToken?: string) {
   const params = new URLSearchParams({ languageCode: "id" })

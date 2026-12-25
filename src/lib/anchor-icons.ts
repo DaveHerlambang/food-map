@@ -34,7 +34,7 @@ const GUESSES: [AnchorIcon, RegExp][] = [
   ["cafe", /\b(cafe|café|coffee|kopi)\b/],
 ]
 
-/** A sensible icon from the name ("Her office" → work), or null if nothing fits. */
+/** A sensible icon from the name ("Office" → work), or null if nothing fits. */
 export function guessAnchorIcon(name: string): AnchorIcon | null {
   const text = name.toLowerCase()
   return GUESSES.find(([, re]) => re.test(text))?.[0] ?? null

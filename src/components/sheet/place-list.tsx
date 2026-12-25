@@ -164,7 +164,7 @@ export function PlaceList({
                   className="-mx-2 flex w-[calc(100%+1rem)] flex-col gap-1 rounded-sm px-2 py-2.5 text-left hover:bg-paper-2"
                 >
                   <Leader
-                    className={cn("text-[14px]", voided ? "text-ink-muted" : "font-bold")}
+                    className={cn("text-[14px] vice:font-display", voided ? "text-ink-muted" : "font-bold")}
                     left={
                       <>
                         <span className="mr-2 text-ink-muted">{String(i + 1).padStart(2, "0")}</span>

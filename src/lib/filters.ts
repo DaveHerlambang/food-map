@@ -5,7 +5,7 @@
  * then each place converts the resulting instant into its own time zone.
  */
 
-/** Quick-pick times, based on when her shifts end. */
+/** Quick-pick times, for late evenings. */
 export const TIME_PRESETS = ["18:00", "22:00", "00:00"] as const
 export const STAY_OPTIONS = [0, 30, 45, 60, 90] as const
 

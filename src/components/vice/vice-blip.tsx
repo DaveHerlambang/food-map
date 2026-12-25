@@ -8,7 +8,7 @@ import { cn } from "cn"
 import { blipGlyph, isSweetOrDrink } from "@/lib/places/blip-glyph"
 import { pinHeader } from "@/lib/places/format"
 import type { Pin } from "@/lib/places/pins"
-import { GLYPHS, HEART } from "./glyphs"
+import { GLYPHS, HEART, PIN } from "./glyphs"
 
 /** Blip size: the pin and its ring, plus room for the label under it. */
 export const BLIP = { w: 84, h: 96, tip: 66 }
@@ -92,7 +92,7 @@ export function ViceBlip({
         >
           {/* its shadow, drawn rather than filtered: a CSS drop-shadow on every
               blip costs a filter pass per marker on each frame of a pan */}
-          <path d="M42 15c-11.6 0-20 8.4-20 19.4 0 13.6 20 31.6 20 31.6s20-18 20-31.6C62 23.4 53.6 15 42 15z" transform="translate(0 2.5)" fill="#000" fillOpacity="0.32" />
+          <path d={PIN} transform="translate(0 2.5)" fill="#000" fillOpacity="0.32" />
           {state.status === "open" && (
             <circle
               cx="42"
@@ -123,7 +123,7 @@ export function ViceBlip({
             <circle cx="42" cy="38" r="29" fill="none" className="stroke-ink" strokeOpacity="0.8" strokeWidth="3" strokeDasharray="4 6" />
           )}
           <path
-            d="M42 15c-11.6 0-20 8.4-20 19.4 0 13.6 20 31.6 20 31.6s20-18 20-31.6C62 23.4 53.6 15 42 15z"
+            d={PIN}
             className={cn(dim ? "fill-pin-dim-border" : "fill-paper", selected ? "stroke-primary" : "stroke-none")}
             strokeWidth="2.5"
           />

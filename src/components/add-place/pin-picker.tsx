@@ -5,6 +5,7 @@ import { LocateFixed } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { ViceNewPin } from "@/components/vice/vice-new-pin"
 import type { LatLng } from "@/lib/geo"
 
 /**
@@ -57,10 +58,11 @@ export function PinPicker({
 
   return (
     <>
+      <ViceNewPin name={name.trim()} />
       {/* The pin: its dot sits exactly on the map's center. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex flex-col items-center font-mono leading-none"
+        className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex flex-col items-center font-mono leading-none vice:hidden"
         style={{ transform: "translate(-50%, calc(-100% + 6px))" }}
       >
         <span className="flex flex-col drop-shadow-[0_2px_3px_rgba(0,0,0,0.45)]">

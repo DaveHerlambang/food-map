@@ -19,10 +19,10 @@ export type Tag = {
 /** A person's own stars and note on a place. At least one of the two is set. */
 export type Review = { userId: string; rating: number | null; note: string | null }
 
-/** A member of the couple, for showing ratings by name. */
+/** A member, for showing ratings by name. */
 export type Person = { id: string; name: string }
 
-/** A saved starting point, e.g. "Her office" or "Home". */
+/** A saved starting point, e.g. "Office" or "Home". */
 export type Anchor = { id: number; name: string; lat: number; lng: number; icon: AnchorIcon }
 
 /** A place as the client sees it, with hours already resolved. */

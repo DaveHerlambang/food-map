@@ -14,7 +14,7 @@ describe("anchor icons", () => {
 
 describe("guessAnchorIcon", () => {
   test("English and Indonesian names", () => {
-    assert.equal(guessAnchorIcon("Her office"), "work")
+    assert.equal(guessAnchorIcon("The office"), "work")
     assert.equal(guessAnchorIcon("Kantor Pusat"), "work")
     assert.equal(guessAnchorIcon("Rumah"), "home")
     assert.equal(guessAnchorIcon("My house"), "home")

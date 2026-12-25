@@ -5,6 +5,7 @@ import { AnchorGlyph } from "@/components/origin/anchor-icon"
 import { useHeading } from "@/hooks/use-heading"
 import type { AnchorIcon } from "@/lib/anchor-icons"
 import type { LatLng } from "@/lib/geo"
+import { PIN } from "./glyphs"
 
 /**
  * Where distances are measured from, on the Vice map: your live GPS as a
@@ -29,7 +30,7 @@ export function ViceOrigin({
       <span className="flex flex-col items-center font-display leading-none">
         <span className="relative block h-[52px] w-[44px]">
           <svg aria-hidden width="44" height="52" viewBox="20 13 44 52" className="absolute inset-0 drop-shadow-[0_2px_3px_rgba(0,0,0,0.4)]">
-            <path d="M42 15c-11.6 0-20 8.4-20 19.4 0 13.6 20 31.6 20 31.6s20-18 20-31.6C62 23.4 53.6 15 42 15z" className="fill-paper" />
+            <path d={PIN} className="fill-paper" />
           </svg>
           <AnchorGlyph icon={icon ?? "pin"} className="absolute left-1/2 top-[8px] size-[26px] -translate-x-1/2 text-lime" />
         </span>

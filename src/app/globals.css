@@ -207,8 +207,10 @@
 [data-look="vice"] .bg-lime {
   color: var(--asphalt);
 }
-/* titles, buttons and bold labels in condensed caps; running text stays Inter */
-[data-look="vice"] :is(h1, h2, h3, button, mark, .font-bold) {
+/* titles, buttons and bold labels in condensed caps; running text stays Inter.
+   A left-aligned button is a row of content (a place, a search result, the
+   quest card), not a label: only its bold parts are condensed. */
+[data-look="vice"] :is(h1, h2, h3, button:not(.text-left), mark, .font-bold) {
   font-family: var(--font-barlow), sans-serif;
 }
 /* no torn paper: a hot-pink rule on top of every panel instead */

@@ -24,8 +24,7 @@ export function QuestCard({ pin, people, onOpen }: { pin: Pin; people: Person[];
         <span className="shrink-0 font-display text-[11px] font-bold uppercase tracking-[0.12em] text-tint">Quest</span>
         <span className="truncate font-display text-[15px] font-extrabold uppercase tracking-[0.02em]">{pin.place.name}</span>
       </span>
-      {/* body text, not the condensed face every button gets in Vice */}
-      <QuestLines lead={lead} className="font-sans" />
+      <QuestLines lead={lead} />
     </button>
   )
 }
