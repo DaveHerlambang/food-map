@@ -5,12 +5,19 @@ import { cn } from "cn"
 import { Leader, Mark, Rule, StatusText } from "@/components/receipt/receipt"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { IdeaList } from "@/components/date/idea-list"
+import { formatDuration, showInOf, type MapMode } from "@/lib/date-mode"
+import type { Idea } from "@/lib/places/types"
 import { pinStatus, receiptKm } from "@/lib/places/format"
 import { dollars } from "@/lib/price"
 import { SORT_LABELS, type Pin, type SortKey } from "@/lib/places/pins"
 
-/** The line items: every place as a numbered receipt row. */
+/** The line items: every place as a numbered receipt row. In Date mode the ideas follow. */
 export function PlaceList({
+  mode,
+  ideas,
+  totalIdeas,
+  onOpenIdea,
   pins,
   sort,
   onSortChange,
@@ -28,6 +35,12 @@ export function PlaceList({
   onAddNamed,
   onOpenFilters,
 }: {
+  mode: MapMode
+  /** ideas to show, already searched and filtered (none in Food) */
+  ideas: Idea[]
+  /** all ideas, before filters */
+  totalIdeas: number
+  onOpenIdea: (idea: Idea) => void
   pins: Pin[]
   sort: SortKey
   onSortChange: (sort: SortKey) => void
@@ -51,8 +64,15 @@ export function PlaceList({
   onAddNamed: (name: string) => void
   onOpenFilters: () => void
 }) {
-  if (totalPlaces === 0) {
-    return (
+  const date = mode === "date"
+  if (totalPlaces + totalIdeas === 0) {
+    return date ? (
+      <Empty title="NOTHING PLANNED YET" body="Add somewhere to go, or an idea that has no place yet.">
+        <Button onClick={onAdd} className="h-11 px-4">
+          Add the first one
+        </Button>
+      </Empty>
+    ) : (
       <Empty title="NO ITEMS YET" body="Add the spots from your notes and they'll be printed here.">
         <Button onClick={onAdd} className="h-11 px-4">
           Add your first place
@@ -88,8 +108,8 @@ export function PlaceList({
                 onQueryChange("")
               }
             }}
-            placeholder="Search your places, tags, notes"
-            aria-label="Search your places"
+            placeholder={date ? "Search places, ideas, tags" : "Search your places, tags, notes"}
+            aria-label={date ? "Search your places and ideas" : "Search your places"}
             enterKeyHint="search"
             autoComplete="off"
             spellCheck={false}
@@ -131,8 +151,13 @@ export function PlaceList({
         ))}
       </div>
 
-      {pins.length === 0 && searching ? (
-        <Empty title={`NO PLACE MATCHING "${query.trim().toUpperCase()}"`} body="It isn't on your list yet.">
+      {pins.length === 0 && ideas.length > 0 ? (
+        // the ideas below are what there is
+        <p className="py-3 text-[13px] text-ink-muted">
+          {totalPlaces === 0 ? "No places yet, only ideas." : "No place matches."}
+        </p>
+      ) : pins.length === 0 && searching ? (
+        <Empty title={`${date ? "NOTHING" : "NO PLACE"} MATCHING "${query.trim().toUpperCase()}"`} body="It isn't on your list yet.">
           <Button onClick={() => onAddNamed(query.trim())} className="h-11 max-w-full px-4">
             <span className="truncate">Add &ldquo;{query.trim()}&rdquo;</span>
           </Button>
@@ -152,9 +177,20 @@ export function PlaceList({
             const status = pinStatus(pin)
             const voided = status.tone === "closed"
             const meta = [
-              pin.trip && status.tone !== "closed" ? `${pin.trip.minutes} MIN` : null,
+              // in Date the minutes that matter are how long you stay, so only those
+              !date && pin.trip && status.tone !== "closed" ? `${pin.trip.minutes} MIN` : null,
               dollars(pin.place.priceLevel),
+              ...(date
+                ? [
+                    pin.place.durationMin === null || (pin.needs !== null && status.tone === "soon" && !pin.fits)
+                      ? null // the status already says it: "NEEDS 1H 30"
+                      : formatDuration(pin.place.durationMin),
+                    pin.place.setting === "either" ? null : (pin.place.setting?.toUpperCase() ?? null),
+                    pin.place.bookAhead ? "BOOK" : null,
+                  ]
+                : []),
               pin.place.status === "visited" ? "VISITED" : "WISHLIST",
+              date && showInOf(pin.place) === "both" ? "ALSO IN FOOD" : null,
             ].filter(Boolean)
             return (
               <li key={pin.place.id}>
@@ -184,6 +220,13 @@ export function PlaceList({
         </ol>
       )}
 
+      {ideas.length > 0 && (
+        <>
+          <Rule className="mt-1" />
+          <IdeaList ideas={ideas} onOpen={onOpenIdea} />
+        </>
+      )}
+
       {pins.length > 0 && (
         <>
           <Rule className="mt-2" />
@@ -196,7 +239,7 @@ export function PlaceList({
             <Mark className="text-lg">{openCount}</Mark>
           </div>
           <p className="pt-4 text-center text-[11px] tracking-[0.14em] text-ink-muted vice:hidden">
-            TERIMA KASIH · SELAMAT MAKAN
+            {date ? "TERIMA KASIH · SELAMAT JALAN-JALAN" : "TERIMA KASIH · SELAMAT MAKAN"}
           </p>
         </>
       )}

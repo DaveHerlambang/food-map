@@ -1,4 +1,4 @@
-import type { Place } from "./types"
+import type { Idea, Place } from "./types"
 
 /** Lowercase, accents dropped: "Café" and "cafe" are the same word. */
 export function foldText(text: string): string {
@@ -12,10 +12,20 @@ export function foldText(text: string): string {
  * everything.
  */
 export function matchesQuery(place: Pick<Place, "name" | "tags" | "reviews">, query: string): boolean {
-  const words = foldText(query).split(/\s+/).filter(Boolean)
-  if (words.length === 0) return true
-  const haystack = foldText(
-    [place.name, ...place.tags.map((t) => t.name), ...place.reviews.map((r) => r.note ?? "")].join(" "),
+  return hasEveryWord(
+    [place.name, ...place.tags.map((t) => t.name), ...place.reviews.map((r) => r.note ?? "")],
+    query,
   )
-  return words.every((word) => haystack.includes(word))
+}
+
+/** The same search over an idea's title and note. */
+export const ideaMatchesQuery = (idea: Pick<Idea, "title" | "note">, query: string): boolean =>
+  hasEveryWord([idea.title, idea.note ?? ""], query)
+
+function hasEveryWord(texts: string[], query: string): boolean {
+  const haystack = foldText(texts.join(" "))
+  return foldText(query)
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => haystack.includes(word))
 }

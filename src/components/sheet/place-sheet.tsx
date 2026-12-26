@@ -17,7 +17,7 @@ const LEVELS: SheetLevel[] = ["collapsed", "peek", "half", "full"]
 const COLLAPSED_PX = 58 // handle + one summary line
 const PEEK_PX = 176 // time buttons, TOTAL OPEN, actions
 const HALF = 0.46
-const FULL = 0.9
+const FULL = 0.86 // leaves room above for the tabs, clear of the status bar
 
 /** Approximate visible sheet height in px, for centering the map above it. */
 export function sheetHeightPx(level: SheetLevel, viewportHeight: number): number {
@@ -52,6 +52,7 @@ export function PlaceSheet({
   onLevelChange,
   scrollKey,
   header,
+  tabs,
   children,
 }: {
   level: SheetLevel
@@ -62,6 +63,8 @@ export function PlaceSheet({
    */
   scrollKey: string
   header: React.ReactNode
+  /** Food | Date, standing on the sheet's top edge */
+  tabs: React.ReactNode
   children: React.ReactNode
 }) {
   const inset = useBottomInset()
@@ -90,7 +93,10 @@ export function PlaceSheet({
       onSnapPointChange={(next) => onLevelChange(LEVELS.find((l) => points[l] === next) ?? "peek")}
       showSwipeHandle
     >
-      <DrawerContent className="drop-shadow-[0_-6px_24px_rgba(0,0,0,0.45)]">
+      <DrawerContent
+        className="drop-shadow-[0_-6px_24px_rgba(0,0,0,0.45)]"
+        edge={<div className="absolute bottom-full right-3 mb-[3px] vice:mb-[2px]">{tabs}</div>}
+      >
         <DrawerTitle className="sr-only">Places</DrawerTitle>
         <div className="shrink-0 px-4 pt-1.5">{header}</div>
         {/*
@@ -126,12 +132,15 @@ export function PlaceSheet({
  */
 export function SidePanel({
   header,
+  tabs,
   children,
   collapsed,
   onCollapse,
   scrollKey,
 }: {
   header: React.ReactNode
+  /** Food | Date, standing on the panel's top edge */
+  tabs: React.ReactNode
   children: React.ReactNode
   collapsed: boolean
   onCollapse: () => void
@@ -144,11 +153,12 @@ export function SidePanel({
       aria-label="Places"
       inert={collapsed}
       className={cn(
-        "absolute bottom-5 left-5 top-5 z-10 flex w-[25rem] flex-col text-ink drop-shadow-[0_12px_32px_rgba(0,0,0,0.55)] transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+        "absolute bottom-5 left-5 top-[3.75rem] z-10 flex w-[25rem] flex-col text-ink drop-shadow-[0_12px_32px_rgba(0,0,0,0.55)] transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
         collapsed && "pointer-events-none -translate-x-[calc(100%+2rem)] opacity-0",
       )}
     >
-      <Zigzag side="top" />
+      <div className="absolute bottom-full left-6 -mb-[7px] vice:-mb-[6px]">{tabs}</div>
+      <Zigzag side="top" className="relative" />
       <div className="relative flex min-h-0 flex-1 flex-col bg-paper">
         <button
           type="button"
@@ -178,7 +188,15 @@ export function SidePanel({
 }
 
 /** Web, panel hidden: a receipt stub in the top bar that brings the panel back. */
-export function PanelTab({ openCount, onExpand }: { openCount: number; onExpand: () => void }) {
+export function PanelTab({
+  title,
+  openCount,
+  onExpand,
+}: {
+  title: string
+  openCount: number
+  onExpand: () => void
+}) {
   return (
     <button
       type="button"
@@ -187,7 +205,7 @@ export function PanelTab({ openCount, onExpand }: { openCount: number; onExpand:
       title="Show the list"
       className="group relative flex h-11 shrink-0 items-center gap-3 bg-paper pl-4 pr-3 text-ink drop-shadow-[0_3px_12px_rgba(0,0,0,0.5)]"
     >
-      <span className="text-xs font-bold tracking-[0.14em]">FOOD MAP</span>
+      <span className="text-xs font-bold tracking-[0.14em]">{title}</span>
       <span className="text-xs font-bold">
         <Mark>{openCount}</Mark> OPEN
       </span>

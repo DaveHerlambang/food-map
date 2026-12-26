@@ -2,7 +2,7 @@ import type { Interval } from "@/lib/hours"
 import { createClient } from "@/lib/supabase/server"
 import { anchorIconOf } from "@/lib/anchor-icons"
 import { tagCategoryOf } from "@/lib/tag-categories"
-import type { Anchor, HoursSource, Person, Place, PlaceStatus, Tag } from "./types"
+import type { Anchor, HoursSource, Idea, Person, Place, PlaceKind, PlaceStatus, Setting, Tag } from "./types"
 
 /** A tag row as the database returns it. */
 export type RawTag = {
@@ -31,7 +31,12 @@ type Row = {
   lat: number
   lng: number
   category: string | null
-  kind: "food" | "venue"
+  kind: PlaceKind
+  for_dates: boolean
+  duration_min: number | null
+  setting: Setting | null
+  book_ahead: boolean
+  est_cost: number | null
   time_zone: string
   status: PlaceStatus
   hours_source: HoursSource | "inherit"
@@ -49,6 +54,7 @@ type Row = {
 
 const SELECT = `
   id, google_place_id, name, address, lat, lng, category, kind,
+  for_dates, duration_min, setting, book_ahead, est_cost,
   time_zone, status, hours_source, business_status, google_synced_at,
   price_level, price_min, price_max, price_currency, price_manual,
   place_hours ( open_min, close_min ),
@@ -87,6 +93,35 @@ export async function getTags(): Promise<Tag[]> {
   return (data as RawTag[]).map(toTag)
 }
 
+/** Things to do that have no place yet (Date mode). Needs migration 0007. */
+export async function getIdeas(): Promise<Idea[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("date_ideas")
+    .select("id, title, note, duration_min, setting, est_cost, done_at, created_at")
+  if (error) throw new Error(`Failed to load ideas: ${error.message}`)
+  type IdeaRow = {
+    id: string
+    title: string
+    note: string | null
+    duration_min: number | null
+    setting: Setting | null
+    est_cost: number | null
+    done_at: string | null
+    created_at: string
+  }
+  return (data as IdeaRow[]).map((r) => ({
+    id: r.id,
+    title: r.title,
+    note: r.note,
+    durationMin: r.duration_min,
+    setting: r.setting,
+    estCost: r.est_cost,
+    doneAt: r.done_at,
+    createdAt: r.created_at,
+  }))
+}
+
 /** All places (≈ a few hundred rows at most) — filtering happens in memory on the client. */
 export async function getPlaces(): Promise<Place[]> {
   const supabase = await createClient()
@@ -115,6 +150,11 @@ export async function getPlaces(): Promise<Place[]> {
     lng: r.lng,
     category: r.category,
     kind: r.kind,
+    forDates: r.for_dates,
+    durationMin: r.duration_min,
+    setting: r.setting,
+    bookAhead: r.book_ahead,
+    estCost: r.est_cost,
     timeZone: r.time_zone,
     status: r.status,
     hoursSource: source(r),

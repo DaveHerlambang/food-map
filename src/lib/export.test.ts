@@ -14,6 +14,11 @@ const place = (over: Partial<Place> = {}): Place => ({
   lng: 112.75,
   category: "Restaurant",
   kind: "food",
+  forDates: false,
+  durationMin: null,
+  setting: null,
+  bookAhead: false,
+  estCost: null,
   timeZone: "Asia/Jakarta",
   status: "visited",
   hoursSource: "manual",
@@ -34,6 +39,7 @@ const place = (over: Partial<Place> = {}): Place => ({
 })
 
 const base = {
+  ideas: [],
   tags: [{ id: 1, name: "soto", emoji: null, category: "type" as const, tintsPin: false }],
   anchors: [{ id: 1, name: "Home", lat: -7.3, lng: 112.7, icon: "home" as const }],
   people: [{ id: "u1", name: "Member One" }],
@@ -47,7 +53,30 @@ describe("buildExport", () => {
     assert.equal(out.app, "food-map")
     assert.equal(out.version, "0.8.0")
     assert.equal(out.exportedAt, "2026-11-25T15:00:00.000Z")
-    assert.deepEqual(out.counts, { places: 1, tags: 1, savedLocations: 1 })
+    assert.deepEqual(out.counts, { places: 1, ideas: 0, tags: 1, savedLocations: 1 })
+  })
+
+  test("which list a place is in, its activity details, and the ideas", () => {
+    const idea = {
+      id: "i1",
+      title: "Picnic",
+      note: "Bring the mat",
+      durationMin: 120,
+      setting: "outdoor" as const,
+      estCost: 100000,
+      doneAt: null,
+      createdAt: "2026-12-26T00:00:00Z",
+    }
+    const out = buildExport({
+      ...base,
+      ideas: [idea],
+      places: [place({ kind: "activity", durationMin: 90, setting: "indoor", bookAhead: true, estCost: 0 })],
+    })
+    assert.equal(out.places[0].showIn, "date")
+    assert.deepEqual(out.places[0].activity, { durationMin: 90, setting: "indoor", bookAhead: true, estCostIdr: 0 })
+    assert.equal(out.counts.ideas, 1)
+    assert.equal(out.ideas[0].title, "Picnic")
+    assert.equal(out.ideas[0].estCostIdr, 100000)
   })
 
   test("hours are spelled out and kept raw", () => {

@@ -99,8 +99,12 @@ function DrawerSwipeHandle({
 function DrawerContent({
   className,
   children,
+  edge,
   ...props
-}: DrawerPrimitive.Popup.Props) {
+}: DrawerPrimitive.Popup.Props & {
+  /** stands on the top edge, outside the paper (the sheet's tabs) */
+  edge?: React.ReactNode
+}) {
   const { hasSnapPoints, modal, showSwipeHandle, swipeDirection } = useDrawer()
   const swipeAxis =
     swipeDirection === "down" || swipeDirection === "up" ? "y" : "x"
@@ -148,6 +152,7 @@ function DrawerContent({
           )}
           {...props}
         >
+          {edge}
           {/* Struk: bottom drawers are receipts with a torn top edge */}
           {swipeDirection === "down" && (
             <div aria-hidden="true" className="zigzag-top pointer-events-none absolute inset-x-0 -top-[9px]" />

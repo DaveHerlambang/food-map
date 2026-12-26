@@ -2,33 +2,46 @@
 
 import { refresh } from "next/cache"
 import { getMember } from "@/lib/auth"
+import { cleanDetails, isMapMode, joinMode, noteFromIdea, placementFor, showInForNew, type DateDetails, type MapMode } from "@/lib/date-mode"
 import { isUuid, type LatLng } from "@/lib/geo"
 import { getPlaceDetails } from "@/lib/google/places"
 import { refreshPlaceFromGoogle } from "@/lib/google/refresh"
 import { fromGooglePeriods, mergeIntervals, WEEK, type Interval } from "@/lib/hours"
 import { TAG_SELECT, toTag, type RawTag } from "@/lib/places/queries"
-import type { HoursSource, PlaceStatus, Tag } from "@/lib/places/types"
+import type { HoursSource, PlaceKind, PlaceStatus, ShowIn, Tag } from "@/lib/places/types"
 import { levelFromGoogle, parseGoogleRange } from "@/lib/price"
 import { cooldownRemainingMin } from "@/lib/refresh-policy"
 import { isTagCategory, normalizeTagName, type TagCategory } from "@/lib/tag-categories"
 
 export type AddPlaceResult =
-  | ({ ok: true; placeId: string; existed: boolean } & LatLng)
+  | ({
+      ok: true
+      placeId: string
+      existed: boolean
+      /** you had it, but only in the other list: now it is in this one too */
+      joined: boolean
+    } & LatLng)
   | { ok: false; error: string }
 
 /**
  * Pins a Google place: one Place Details call (ending the autocomplete
  * session), then insert the place + its hours. Re-adding an existing place
  * is free — we check the database before calling Google.
+ *
+ * `mode` is the list it is added from: that decides where it shows (see
+ * showInForNew). `ideaId`: the idea this place is for, which it takes over.
  */
 export async function addPlaceFromGoogle(
   googlePlaceId: string,
   sessionToken: string,
+  mode: MapMode = "food",
+  ideaId: string | null = null,
 ): Promise<AddPlaceResult> {
   const member = await getMember()
   if (!member) return { ok: false, error: "Not signed in." }
-  const { supabase } = member
+  const { supabase, userId } = member
 
+  if (!isMapMode(mode)) return { ok: false, error: "Invalid list." }
   if (typeof googlePlaceId !== "string" || !/^[\w-]{10,300}$/.test(googlePlaceId)) {
     return { ok: false, error: "Invalid place." }
   }
@@ -36,16 +49,27 @@ export async function addPlaceFromGoogle(
   const findExisting = async () => {
     const { data } = await supabase
       .from("places")
-      .select("id, lat, lng")
+      .select("id, name, lat, lng, kind, for_dates")
       .eq("google_place_id", googlePlaceId)
       .maybeSingle()
-    return data as ({ id: string } & LatLng) | null
+    return data as Existing | null
+  }
+
+  /** You already have it: nothing new is saved, but it may join this list. */
+  const keepExisting = async (place: Existing): Promise<AddPlaceResult> => {
+    const showIn = joinMode({ kind: place.kind, forDates: place.for_dates }, mode)
+    if (showIn) {
+      const to = placementFor(showIn)
+      const { error } = await supabase.from("places").update({ kind: to.kind, for_dates: to.forDates }).eq("id", place.id)
+      if (error) return fail("join list", error)
+    }
+    if (ideaId) await handOverIdea(supabase, userId, ideaId, place)
+    if (showIn || ideaId) refresh()
+    return { ok: true, placeId: place.id, existed: true, joined: showIn !== null, lat: place.lat, lng: place.lng }
   }
 
   const existing = await findExisting()
-  if (existing) {
-    return { ok: true, placeId: existing.id, existed: true, lat: existing.lat, lng: existing.lng }
-  }
+  if (existing) return keepExisting(existing)
 
   let details
   try {
@@ -60,12 +84,16 @@ export async function addPlaceFromGoogle(
   const lat = details.location.latitude
   const lng = details.location.longitude
   const range = parseGoogleRange(details.priceRange)
+  const name = details.displayName?.text ?? "Unnamed place"
+  const placement = placementFor(showInForNew(mode, details.primaryType))
 
   const { data: inserted, error } = await supabase
     .from("places")
     .insert({
       google_place_id: googlePlaceId,
-      name: details.displayName?.text ?? "Unnamed place",
+      name,
+      kind: placement.kind,
+      for_dates: placement.forDates,
       address: details.formattedAddress ?? null,
       lat,
       lng,
@@ -85,7 +113,7 @@ export async function addPlaceFromGoogle(
     // Both of you added the same place at the same moment.
     if (error.code === "23505") {
       const again = await findExisting()
-      if (again) return { ok: true, placeId: again.id, existed: true, lat: again.lat, lng: again.lng }
+      if (again) return keepExisting(again)
     }
     console.error("[addPlaceFromGoogle] insert", error)
     return { ok: false, error: "Couldn't save the place." }
@@ -104,8 +132,61 @@ export async function addPlaceFromGoogle(
     }
   }
 
+  if (ideaId) await handOverIdea(supabase, userId, ideaId, { id: inserted.id, name })
+
   refresh()
-  return { ok: true, placeId: inserted.id, existed: false, lat, lng }
+  return { ok: true, placeId: inserted.id, existed: false, joined: false, lat, lng }
+}
+
+type Existing = { id: string; name: string; kind: PlaceKind; for_dates: boolean } & LatLng
+
+/**
+ * An idea found its place: its details and note move there, then the idea is
+ * gone. What the place already says is never overwritten, and the note becomes
+ * the caller's own (each person can only write their own). The idea is deleted
+ * last, so if anything before that fails it is simply still on the list.
+ */
+async function handOverIdea(
+  supabase: Supabase,
+  userId: string,
+  ideaId: string,
+  place: { id: string; name: string },
+): Promise<void> {
+  if (!isUuid(ideaId)) return
+  const [idea, target, mine] = await Promise.all([
+    supabase.from("date_ideas").select("title, note, duration_min, setting, est_cost").eq("id", ideaId).maybeSingle(),
+    supabase.from("places").select("duration_min, setting, est_cost").eq("id", place.id).maybeSingle(),
+    supabase.from("place_ratings").select("rating, comment").eq("place_id", place.id).eq("user_id", userId).maybeSingle(),
+  ])
+  const loadError = idea.error ?? target.error ?? mine.error
+  if (loadError || !idea.data || !target.data) {
+    if (loadError) console.error("[places] load idea", loadError)
+    return
+  }
+
+  const { error: detailsError } = await supabase
+    .from("places")
+    .update({
+      duration_min: target.data.duration_min ?? idea.data.duration_min,
+      setting: target.data.setting ?? idea.data.setting,
+      est_cost: target.data.est_cost ?? idea.data.est_cost,
+    })
+    .eq("id", place.id)
+  if (detailsError) return void console.error("[places] idea details", detailsError)
+
+  const note = noteFromIdea(idea.data, place.name, mine.data?.comment ?? null)
+  if (note) {
+    const { error: noteError } = await supabase
+      .from("place_ratings")
+      .upsert(
+        { place_id: place.id, user_id: userId, rating: mine.data?.rating ?? null, comment: note },
+        { onConflict: "place_id,user_id" },
+      )
+    if (noteError) return void console.error("[places] idea note", noteError)
+  }
+
+  const { error: deleteError } = await supabase.from("date_ideas").delete().eq("id", ideaId)
+  if (deleteError) console.error("[places] delete idea", deleteError)
 }
 
 export type ActionResult = { ok: true } | { ok: false; error: string }
@@ -119,9 +200,13 @@ export type PlaceEdit = {
   note: string
   /** Price level you set by hand ($ = 1 … $$$$ = 4); null = use Google's. */
   price: number | null
+  /** the list(s) it shows in */
+  showIn: ShowIn
+  /** how long you need, indoor or outdoor, cost, booking (Date mode) */
+  details: DateDetails
 }
 
-/** Saves the edit form: status, price, tag set, and the caller's own rating and note. */
+/** Saves the edit form: status, lists, details, price, tag set, and the caller's own rating and note. */
 export async function updatePlace(placeId: string, edit: PlaceEdit): Promise<ActionResult> {
   const member = await getMember()
   if (!member) return { ok: false, error: "Not signed in." }
@@ -144,9 +229,25 @@ export async function updatePlace(placeId: string, edit: PlaceEdit): Promise<Act
     return { ok: false, error: "Price must be $ to $$$$." }
   }
 
+  if (edit.showIn !== "food" && edit.showIn !== "date" && edit.showIn !== "both") {
+    return { ok: false, error: "Pick where it shows." }
+  }
+  const details = cleanDetails(edit.details)
+  if (!details) return { ok: false, error: "These details don't look right." }
+  const placement = placementFor(edit.showIn)
+
   const { data: updated, error } = await supabase
     .from("places")
-    .update({ status: edit.status, price_manual: price })
+    .update({
+      status: edit.status,
+      price_manual: price,
+      kind: placement.kind,
+      for_dates: placement.forDates,
+      duration_min: details.durationMin,
+      setting: details.setting,
+      est_cost: details.estCost,
+      book_ahead: details.bookAhead,
+    })
     .eq("id", placeId)
     .select("id")
   if (error) return fail("update place", error)
@@ -370,11 +471,17 @@ export async function addManualPlace(input: {
   lat: number
   lng: number
   hours: Interval[] | null
+  /** the list it is added from */
+  mode?: MapMode
+  /** the idea this place is for, which it takes over */
+  ideaId?: string | null
 }): Promise<AddManualResult> {
   const member = await getMember()
   if (!member) return { ok: false, error: "Not signed in." }
-  const { supabase } = member
+  const { supabase, userId } = member
 
+  const mode = input.mode ?? "food"
+  if (!isMapMode(mode)) return { ok: false, error: "Invalid list." }
   const name = typeof input.name === "string" ? input.name.trim().replace(/\s+/g, " ") : ""
   if (!name || name.length > 80) return { ok: false, error: "Give it a name (up to 80 characters)." }
   const { lat, lng } = input
@@ -386,7 +493,14 @@ export async function addManualPlace(input: {
 
   const { data: inserted, error } = await supabase
     .from("places")
-    .insert({ google_place_id: null, name, lat, lng, hours_source: hours ? "manual" : "unknown" })
+    .insert({
+      google_place_id: null,
+      name,
+      lat,
+      lng,
+      kind: placementFor(showInForNew(mode, null)).kind,
+      hours_source: hours ? "manual" : "unknown",
+    })
     .select("id")
     .single()
   if (error) return fail("insert manual place", error)
@@ -398,6 +512,8 @@ export async function addManualPlace(input: {
       return fail("manual place hours", hoursError)
     }
   }
+
+  if (input.ideaId) await handOverIdea(supabase, userId, input.ideaId, { id: inserted.id, name })
 
   refresh()
   return { ok: true, placeId: inserted.id, lat, lng }

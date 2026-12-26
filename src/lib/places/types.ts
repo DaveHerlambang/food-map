@@ -4,6 +4,11 @@ import type { PriceRange } from "@/lib/price"
 import type { TagCategory } from "@/lib/tag-categories"
 
 export type PlaceStatus = "wishlist" | "visited"
+/** "venue" is left over from an early idea (malls) and never shown. */
+export type PlaceKind = "food" | "venue" | "activity"
+/** Which of the two lists a place is in. */
+export type ShowIn = "food" | "date" | "both"
+export type Setting = "indoor" | "outdoor" | "either"
 export type HoursSource = "google" | "manual" | "unknown"
 
 export type Tag = {
@@ -34,7 +39,16 @@ export type Place = {
   lat: number
   lng: number
   category: string | null
-  kind: "food" | "venue"
+  kind: PlaceKind
+  /** a food place that shows in Date mode too */
+  forDates: boolean
+  /** how long you need there; in Date mode it replaces the filters' stay. null = not set */
+  durationMin: number | null
+  setting: Setting | null
+  /** you have to book before going */
+  bookAhead: boolean
+  /** your own estimate in rupiah, in total; 0 = free */
+  estCost: number | null
   timeZone: string
   status: PlaceStatus
   hoursSource: HoursSource
@@ -54,4 +68,17 @@ export type Place = {
   tags: Tag[]
   /** One per person who rated it or wrote a note; each person edits only their own. */
   reviews: Review[]
+}
+
+/** Something to do that has no place yet: a card in Date mode's list, no pin. */
+export type Idea = {
+  id: string
+  title: string
+  note: string | null
+  durationMin: number | null
+  setting: Setting | null
+  estCost: number | null
+  /** when it was marked done; null = still to do */
+  doneAt: string | null
+  createdAt: string
 }

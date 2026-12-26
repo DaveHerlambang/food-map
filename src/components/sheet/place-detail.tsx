@@ -4,6 +4,7 @@ import { Bookmark, Check, MapPin, Pencil, X } from "lucide-react"
 import { cn } from "cn"
 import { Barcode, KV, Rule, StatusText } from "@/components/receipt/receipt"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { formatCost, formatDuration } from "@/lib/date-mode"
 import { DAY, formatClock, hoursForDay } from "@/lib/hours"
 import { mapsPlaceUrl } from "@/lib/maps-url"
 import { clock, pinStatus, receiptKm } from "@/lib/places/format"
@@ -266,6 +267,29 @@ export function PlaceDetail({
           {place.priceManual !== null && <span className="text-ink-muted"> · SET BY YOU</span>}
         </KV>
       )}
+      {place.durationMin !== null && (
+        <KV label="You need">
+          <span className="font-bold">{formatDuration(place.durationMin)}</span>
+          <span> · TIL ~{clock(new Date(arrival.getTime() + place.durationMin * 60_000))}</span>
+        </KV>
+      )}
+      {place.setting && (
+        <KV label="Setting">
+          <span className="font-bold uppercase">
+            {place.setting === "either" ? "Indoor or outdoor" : place.setting}
+          </span>
+        </KV>
+      )}
+      {place.estCost !== null && (
+        <KV label="Est. cost">
+          <span className="font-bold">{formatCost(place.estCost)}</span>
+        </KV>
+      )}
+      {place.bookAhead && (
+        <KV label="Booking">
+          <span className="font-bold">BOOK AHEAD</span>
+        </KV>
+      )}
       <KV label={`Hours (${DAY_NAMES[day]})`}>
         <span>
           {dayHours.length ? dayHours.join(", ").toUpperCase() : place.hours ? "CLOSED" : "UNKNOWN"}
@@ -317,7 +341,9 @@ export function PlaceDetail({
       )}
 
       <Barcode className="mt-2 self-center vice:hidden" />
-      <p className="text-center text-[11px] tracking-[0.14em] text-ink-muted vice:hidden">TERIMA KASIH · SELAMAT MAKAN</p>
+      <p className="text-center text-[11px] tracking-[0.14em] text-ink-muted vice:hidden">
+        {place.kind === "activity" ? "TERIMA KASIH · SELAMAT JALAN-JALAN" : "TERIMA KASIH · SELAMAT MAKAN"}
+      </p>
       {place.address && <p className="text-center text-[11px] leading-relaxed text-ink-muted">{place.address}</p>}
 
       <Rule />

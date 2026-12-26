@@ -1,6 +1,6 @@
 import { getMember } from "@/lib/auth"
 import { buildExport, exportFileName } from "@/lib/export"
-import { getAnchors, getPeople, getPlaces, getTags } from "@/lib/places/queries"
+import { getAnchors, getIdeas, getPeople, getPlaces, getTags } from "@/lib/places/queries"
 
 /**
  * GET → the whole map as a JSON file (Export data, in the map menu).
@@ -12,10 +12,11 @@ export async function GET() {
   }
 
   try {
-    const [places, tags, anchors, people] = await Promise.all([getPlaces(), getTags(), getAnchors(), getPeople()])
+    const [places, ideas, tags, anchors, people] = await Promise.all([getPlaces(), getIdeas(), getTags(), getAnchors(), getPeople()])
     const now = new Date()
     const body = buildExport({
       places,
+      ideas,
       tags,
       anchors,
       people,

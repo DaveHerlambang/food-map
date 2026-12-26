@@ -1,10 +1,10 @@
 import assert from "node:assert/strict"
 import { describe, test } from "node:test"
-import { groupTags, isTagCategory, normalizeTagName, tagCategoryOf } from "./tag-categories.ts"
+import { categoriesFor, groupTags, isTagCategory, normalizeTagName, tagCategoryOf } from "./tag-categories.ts"
 
 describe("tag categories", () => {
-  test("only the four known categories are valid", () => {
-    for (const c of ["type", "cuisine", "ambient", "other"]) assert.equal(isTagCategory(c), true)
+  test("only the known categories are valid", () => {
+    for (const c of ["activity", "type", "cuisine", "ambient", "other"]) assert.equal(isTagCategory(c), true)
     for (const c of ["Type", "ethnic", "", null, undefined, 3]) assert.equal(isTagCategory(c), false)
   })
 
@@ -12,6 +12,14 @@ describe("tag categories", () => {
     assert.equal(tagCategoryOf("cuisine"), "cuisine")
     assert.equal(tagCategoryOf("ethnic"), "other")
     assert.equal(tagCategoryOf(null), "other")
+  })
+})
+
+describe("categoriesFor", () => {
+  test("each list offers its own, both offers all", () => {
+    assert.equal(categoriesFor("food").includes("activity"), false)
+    assert.equal(categoriesFor("date").includes("cuisine"), false)
+    assert.deepEqual(categoriesFor("both"), ["activity", "type", "cuisine", "ambient", "other"])
   })
 })
 

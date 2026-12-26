@@ -8,6 +8,7 @@ import { AddPlaceDrawer } from "@/components/add-place/add-place-drawer"
 import { PinPicker } from "@/components/add-place/pin-picker"
 import { HoursDrawer, NewPlaceHoursDrawer, type NewPlace } from "@/components/hours/hours-drawer"
 import { EditPlaceDrawer } from "@/components/edit-place/edit-place-drawer"
+import { IdeaDrawer } from "@/components/date/idea-form"
 import { FiltersDrawer } from "@/components/filters/filters-drawer"
 import { OriginDrawer } from "@/components/origin/origin-drawer"
 import { Mark, StatusText } from "@/components/receipt/receipt"
@@ -20,7 +21,7 @@ import {
   SidePanel,
   type SheetLevel,
 } from "@/components/sheet/place-sheet"
-import { CollapsedBar, ReceiptHeader, ReceiptTitle } from "@/components/sheet/receipt-header"
+import { CollapsedBar, mapTitle, ReceiptHeader, ReceiptTitle } from "@/components/sheet/receipt-header"
 import { useFilters } from "@/hooks/use-filters"
 import { useGeolocation } from "@/hooks/use-geolocation"
 import { requestCompass } from "@/hooks/use-heading"
@@ -31,13 +32,15 @@ import { usePersistentFlag } from "@/hooks/use-persistent-flag"
 import { useNow } from "@/hooks/use-now"
 import { activeFilterCount, resolveTarget, targetLabel } from "@/lib/filters"
 import { applyThemeColor } from "@/lib/theme-color"
+import { ideaMatches, inMode, showInOf, sortIdeas, type MapMode } from "@/lib/date-mode"
 import type { LatLng } from "@/lib/geo"
 import { pinLabel, pinStatus, receiptKm } from "@/lib/places/format"
 import { computePins, sortPins, type Pin, type SortKey } from "@/lib/places/pins"
-import { matchesQuery } from "@/lib/places/search"
-import type { Anchor, Person, Place, Tag } from "@/lib/places/types"
+import { ideaMatchesQuery, matchesQuery } from "@/lib/places/search"
+import type { Anchor, Idea, Person, Place, Tag } from "@/lib/places/types"
 import { DEFAULT_CAMERA, MapCanvas, type Camera } from "./map-canvas"
 import { MapMenu } from "./map-menu"
+import { ModeTabs } from "./mode-tabs"
 import { OriginMarker } from "./origin-marker"
 import { PlaceMarker } from "./place-marker"
 import { ClusterMarker } from "./cluster-marker"
@@ -50,6 +53,8 @@ import { QuestCard } from "@/components/vice/quest-card"
 
 type ShellProps = {
   places: Place[]
+  /** things to do without a place yet (Date mode) */
+  ideas: Idea[]
   tags: Tag[]
   anchors: Anchor[]
   people: Person[]
@@ -90,7 +95,7 @@ const CLUSTER_GAP = { x: 4, y: 2 }
 const CLUSTER_MAX_ZOOM = 17
 const PRIORITY: Record<Pin["state"]["status"], number> = { open: 3, closing: 2, closed: 1, unknown: 0 }
 
-function Shell({ places, tags, anchors, people, userId }: ShellProps) {
+function Shell({ places, ideas, tags, anchors, people, userId }: ShellProps) {
   const map = useMap()
   const now = useNow()
   const geo = useGeolocation()
@@ -119,26 +124,35 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
   // Web only: the receipt panel can be hidden to see the whole map (remembered).
   const [panelHidden, setPanelHidden] = usePersistentFlag("foodmap.panelHidden")
   const panelOpen = isDesktop && !panelHidden
-  const [filters, setFilters] = useFilters()
+  const { filters, setFilters, mode, setMode } = useFilters()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [level, setLevel] = useState<SheetLevel>("peek")
   const [sortChoice, setSortChoice] = useState<SortKey | null>(null)
   const [adding, setAdding] = useState(false)
   // the list's "Add …" when a search finds nothing: Add place starts with that name
   const [addName, setAddName] = useState<string | undefined>(undefined)
-  function startAdding(name?: string) {
+  // an idea being given a place: whichever way it is added, the place takes it over
+  const [addFor, setAddFor] = useState<Idea | null>(null)
+  function startAdding(name?: string, idea: Idea | null = null) {
     setAddName(name)
+    setAddFor(idea)
     setAdding(true)
   }
   // the search over your places (not remembered: filters are, a search is a moment)
   const [query, setQuery] = useState("")
   const searching = query.trim() !== ""
   const [editing, setEditing] = useState(false)
+  const [ideaId, setIdeaId] = useState<string | null>(null)
+  const [ideaOpen, setIdeaOpen] = useState(false)
+  function openIdea(idea: Idea) {
+    setIdeaId(idea.id)
+    setIdeaOpen(true)
+  }
   const [filtering, setFiltering] = useState(false)
   const [choosingOrigin, setChoosingOrigin] = useState(false)
   const [editingHours, setEditingHours] = useState(false)
   // adding a place by hand: placing the pin, then its hours
-  const [placing, setPlacing] = useState<{ name: string } | null>(null)
+  const [placing, setPlacing] = useState<{ name: string; ideaId: string | null } | null>(null)
   const [newPlace, setNewPlace] = useState<NewPlace | null>(null)
   // a short message over the map, e.g. when an "added" place was already there
   // (Vice draws "added" and "visited" as its own toast and banner)
@@ -148,6 +162,14 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
     const timer = setTimeout(() => setNotice(null), notice.kind === "visited" ? 2800 : 4000)
     return () => clearTimeout(timer)
   }, [notice])
+
+  /** Food ↔ Date: the open place and the search belong to the list you leave. */
+  function switchMode(next: MapMode) {
+    if (next === mode) return
+    setMode(next)
+    setSelectedId(null)
+    setQuery("")
+  }
 
   // ── where distances are measured from ──
   const anchor = typeof filters.from === "number" ? anchors.find((a) => a.id === filters.from) : undefined
@@ -170,16 +192,41 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
             places,
             targetMs,
             originLat !== null && originLng !== null ? { lat: originLat, lng: originLng } : null,
-            { stay: filters.stay, status: filters.status, tags: filters.tags, price: filters.price },
+            {
+              stay: filters.stay,
+              status: filters.status,
+              tags: filters.tags,
+              price: filters.price,
+              setting: filters.setting,
+              noBooking: filters.noBooking,
+            },
+            mode,
           ),
-    [places, targetMs, originLat, originLng, filters.stay, filters.status, filters.tags, filters.price],
+    [
+      places,
+      targetMs,
+      originLat,
+      originLng,
+      filters.stay,
+      filters.status,
+      filters.tags,
+      filters.price,
+      filters.setting,
+      filters.noBooking,
+      mode,
+    ],
   )
 
   // What the filters let through; while searching, every place whose name,
   // tags or notes match instead, open or not (it says so in the list).
   const passesFilters = (p: Pin) => p.matches && (!filters.openOnly || p.fits)
   const shown = searching ? pins.filter((p) => matchesQuery(p.place, query)) : pins.filter(passesFilters)
-  const filtersPaused = searching && shown.some((p) => !passesFilters(p))
+  const shownIdeas =
+    mode === "date"
+      ? sortIdeas(ideas.filter((i) => (searching ? ideaMatchesQuery(i, query) : ideaMatches(i, filters))))
+      : []
+  const filtersPaused =
+    searching && (shown.some((p) => !passesFilters(p)) || shownIdeas.some((i) => !ideaMatches(i, filters)))
   const visibleOnMap = pins.filter((p) => p.place.id === selectedId || shown.includes(p))
   const openCount = pins.filter((p) => p.matches && p.fits).length
   const matchCount = pins.filter((p) => p.matches).length
@@ -356,6 +403,7 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
 
   const listHeader = (
     <ReceiptHeader
+      mode={mode}
       showTitle={isDesktop}
       target={target}
       label={label}
@@ -401,7 +449,7 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
     </CollapsedBar>
   ) : (
     <CollapsedBar
-      title="FOOD MAP"
+      title={mapTitle(mode)}
       label={`Show the list (${openCount} of ${matchCount} open)`}
       onExpand={() => setLevel("peek")}
     >
@@ -425,14 +473,18 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
     <>
       {/* mobile: the title scrolls with the list instead of taking sheet height */}
       {!isDesktop && (
-        <ReceiptTitle target={target} time={filters.time} stay={filters.stay} className="pb-2.5 pt-1" />
+        <ReceiptTitle mode={mode} target={target} time={filters.time} stay={filters.stay} className="pb-2.5 pt-1" />
       )}
       <PlaceList
         pins={sorted}
         sort={sort}
         onSortChange={setSortChoice}
         canSortByDistance={canSortByDistance}
-        totalPlaces={places.filter((p) => p.kind === "food").length}
+        mode={mode}
+        ideas={shownIdeas}
+        totalIdeas={mode === "date" ? ideas.length : 0}
+        onOpenIdea={openIdea}
+        totalPlaces={places.filter((p) => inMode(p, mode)).length}
         openCount={searching ? shown.filter((p) => p.fits).length : openCount}
         timeLabel={label}
         query={query}
@@ -441,8 +493,12 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
           if (!isDesktop) setLevel("full")
         }}
         onSearchSubmit={() => {
-          if (!searching || sorted.length === 0) return
+          if (!searching || sorted.length + shownIdeas.length === 0) return
           ;(document.activeElement as HTMLElement | null)?.blur() // the keyboard goes away
+          if (sorted.length === 0) {
+            if (shownIdeas.length === 1) openIdea(shownIdeas[0])
+            return
+          }
           if (sorted.length === 1) return select(sorted[0])
           // several: show them all on the map, with the list lowered out of the way
           const next: SheetLevel = isDesktop ? level : "peek"
@@ -460,6 +516,8 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
       />
     </>
   )
+
+  const tabs = <ModeTabs mode={mode} onChange={switchMode} />
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-map">
@@ -534,7 +592,7 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
       >
         <div className="pointer-events-auto flex min-w-0 gap-2">
           {isDesktop && panelHidden && (
-            <PanelTab openCount={openCount} onExpand={() => setPanelHidden(false)} />
+            <PanelTab title={mapTitle(mode)} openCount={openCount} onExpand={() => setPanelHidden(false)} />
           )}
           <button
             type="button"
@@ -613,11 +671,12 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
           position={geo.position}
           onLocate={() => geo.locate()}
           onCancel={() => setPlacing(null)}
-          onNext={(name, at) => setNewPlace({ name, ...at })}
+          onNext={(name, at) => setNewPlace({ name, mode, ideaId: placing.ideaId, ...at })}
         />
       ) : isDesktop ? (
         <SidePanel
           header={header}
+          tabs={tabs}
           collapsed={panelHidden}
           onCollapse={() => setPanelHidden(true)}
           scrollKey={selectedId ?? "list"}
@@ -630,6 +689,7 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
           onLevelChange={setLevel}
           scrollKey={selectedId ?? "list"}
           header={level === "collapsed" ? collapsedBar : header}
+          tabs={tabs}
         >
           {body}
         </PlaceSheet>
@@ -650,16 +710,19 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
         filters={filters}
         onChange={setFilters}
         tags={tags}
+        mode={mode}
       />
 
       <AddPlaceDrawer
         open={adding}
         onOpenChange={setAdding}
         initialQuery={addName}
+        mode={mode}
+        idea={addFor}
         onAddManually={(name) => {
           setAdding(false)
           setSelectedId(null)
-          setPlacing({ name })
+          setPlacing({ name, ideaId: addFor?.id ?? null })
           // close enough to put the pin on the right side of the road
           if ((map?.getZoom() ?? 0) < 16) map?.setZoom(16)
         }}
@@ -668,7 +731,10 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
           // one you have. (Another branch is another Google place, so it adds.)
           if (p.existed) {
             const name = places.find((x) => x.id === p.placeId)?.name
-            setNotice({ kind: "info", text: name ? `Already on your list: ${name}` : "Already on your list" })
+            const text = p.joined
+              ? `Already on your list · now in ${mode === "date" ? "Date" : "Food"} too`
+              : "Already on your list"
+            setNotice({ kind: "info", text: name ? `${text}: ${name}` : text })
           } else if (vice) {
             setNotice({ kind: "added", name: p.name })
           }
@@ -685,9 +751,25 @@ function Shell({ places, tags, anchors, people, userId }: ShellProps) {
         open={editing}
         onOpenChange={setEditing}
         onDeleted={() => setSelectedId(null)}
-        onSaved={({ visited, rated }) => {
+        onSaved={({ visited, rated, showIn }) => {
+          // moved out of this list: it closes, and says where it went
+          if (selected && showIn !== "both" && showIn !== mode && showInOf(selected.place) !== showIn) {
+            setSelectedId(null)
+            setNotice({ kind: "info", text: `Now in ${showIn === "date" ? "Date" : "Food"} only: ${selected.place.name}` })
+            return
+          }
           // only Vice celebrates; the receipt just closes the drawer
           if (visited && vice && selected) setNotice({ kind: "visited", name: selected.place.name, rated })
+        }}
+      />
+
+      <IdeaDrawer
+        idea={ideas.find((i) => i.id === ideaId)}
+        open={ideaOpen}
+        onOpenChange={setIdeaOpen}
+        onGivePlace={(idea) => {
+          setIdeaOpen(false)
+          startAdding(idea.title, idea)
         }}
       />
 

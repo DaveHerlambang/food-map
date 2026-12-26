@@ -5,7 +5,7 @@ import {
   CollisionBehavior,
 } from "@vis.gl/react-google-maps"
 import { cn } from "cn"
-import { blipGlyph, isSweetOrDrink } from "@/lib/places/blip-glyph"
+import { activityGlyph, blipGlyph, isSweetOrDrink } from "@/lib/places/blip-glyph"
 import { pinHeader } from "@/lib/places/format"
 import type { Pin } from "@/lib/places/pins"
 import { GLYPHS, HEART, PIN } from "./glyphs"
@@ -19,7 +19,7 @@ export const BLIP_SMALL = { w: Math.round(BLIP.w * SMALL), h: Math.round(70 * SM
 
 /**
  * A place on the Vice map, as a game blip: a navy pin with the place's symbol
- * (pink for food, lilac for drinks and desserts), a ring for its clock and a
+ * (pink for food, lilac for drinks and desserts, yellow for activities), a ring for its clock and a
  * badge for visited or wishlist, and a stroked label under it.
  *
  *   ring: full white = open a while · short orange arc = closing soon ·
@@ -46,10 +46,9 @@ export function ViceBlip({
   onSelect: (id: string) => void
 }) {
   const { place, state, tinted } = pin
-  const glyph = blipGlyph(
-    place.tags.map((t) => t.name),
-    tinted,
-  )
+  const activity = place.kind === "activity"
+  const tagNames = place.tags.map((t) => t.name)
+  const glyph = activity ? activityGlyph(tagNames, place.category) : blipGlyph(tagNames, tinted)
   const dim = state.status === "closed" || state.status === "unknown"
   const [left, right] = pinHeader(state)
   const text = label ?? (right ? `${left} ${right}` : left)
@@ -131,7 +130,7 @@ export function ViceBlip({
           <g
             transform="translate(28 20.4) scale(1.17)"
             fill="none"
-            className={dim ? "stroke-pin-dim" : isSweetOrDrink(glyph) ? "stroke-glyph-sweet" : "stroke-glyph-food"}
+            className={dim ? "stroke-pin-dim" : activity ? "stroke-glyph-activity" : isSweetOrDrink(glyph) ? "stroke-glyph-sweet" : "stroke-glyph-food"}
             strokeWidth="2.1"
             strokeLinecap="round"
             strokeLinejoin="round"

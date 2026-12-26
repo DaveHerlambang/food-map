@@ -13,6 +13,20 @@ export type BlipGlyph =
   | "coffee"
   | "drinks"
   | "dessert"
+  | ActivityGlyph
+
+/** What a place in Date mode is for. "ticket" is any activity. */
+export type ActivityGlyph =
+  | "museum"
+  | "cinema"
+  | "park"
+  | "workshop"
+  | "karaoke"
+  | "arcade"
+  | "sport"
+  | "beach"
+  | "shopping"
+  | "ticket"
 
 /** Matches any of `words` as a whole word (an optional plural "s" allowed), any case. */
 const words = (...list: string[]) => new RegExp(`(?<![a-z])(?:${list.join("|")})s?(?![a-z])`)
@@ -54,3 +68,30 @@ export function blipGlyph(tagNames: readonly string[], tinted = false): BlipGlyp
 
 /** Drinks and desserts are drawn lilac, everything else pink. */
 export const isSweetOrDrink = (g: BlipGlyph) => g === "coffee" || g === "drinks" || g === "dessert"
+
+const ACTIVITY_RULES: [ActivityGlyph, RegExp][] = [
+  ["karaoke", words("karaoke")],
+  ["cinema", words("cinema", "movie", "film", "bioskop", "theater", "theatre")],
+  ["museum", words("museum", "gallery", "galeri", "exhibition", "pameran", "monument", "historical")],
+  ["workshop", words("workshop", "craft", "pottery", "painting", "studio", "class", "kelas")],
+  ["arcade", words("arcade", "amusement", "games?", "bowling", "timezone", "billiard", "playground")],
+  ["beach", words("beach", "pantai", "sea", "swimming", "pool", "waterpark", "water park")],
+  ["sport", words("sport", "badminton", "tennis", "futsal", "padel", "gym", "skating", "stadium", "climbing")],
+  ["park", words("park", "taman", "garden", "picnic", "piknik", "zoo", "hiking", "forest")],
+  ["shopping", words("shopping", "mall", "market", "pasar", "store", "bookstore", "thrift")],
+]
+
+/**
+ * The glyph for an activity: from its tags first (what you called it), then
+ * from Google's type for the place ("movie_theater"), else a ticket.
+ */
+export function activityGlyph(tagNames: readonly string[], googleType: string | null = null): ActivityGlyph {
+  const names = tagNames.map((n) => n.toLowerCase())
+  const type = googleType?.toLowerCase().replace(/_/g, " ")
+  for (const texts of [names, type ? [type] : []]) {
+    for (const [glyph, re] of ACTIVITY_RULES) {
+      if (texts.some((t) => re.test(t))) return glyph
+    }
+  }
+  return "ticket"
+}

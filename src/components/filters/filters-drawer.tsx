@@ -5,13 +5,16 @@ import { Rule, SectionLabel } from "@/components/receipt/receipt"
 import { Button } from "@/components/ui/button"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import { TagPicker } from "@/components/tags/tag-picker"
+import { categoriesFor } from "@/lib/tag-categories"
 import {
   DEFAULT_FILTERS,
   PRICE_LEVELS,
   STAY_OPTIONS,
   type Filters,
+  type SettingFilter,
   type StatusFilter,
 } from "@/lib/filters"
+import type { MapMode } from "@/lib/date-mode"
 import type { Tag } from "@/lib/places/types"
 
 const toggle = "rounded-sm border-[1.5px] border-ink text-xs font-bold uppercase transition-colors"
@@ -23,14 +26,18 @@ export function FiltersDrawer({
   onOpenChange,
   filters,
   onChange,
-  tags,
+  tags: allTags,
+  mode,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   filters: Filters
   onChange: (next: Filters) => void
   tags: Tag[]
+  /** the list being filtered: each has its own tags and fields */
+  mode: MapMode
 }) {
+  const tags = allTags.filter((t) => categoriesFor(mode).includes(t.category) || filters.tags.includes(t.id))
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch })
 
   function toggleTag(id: number) {
@@ -67,7 +74,14 @@ export function FiltersDrawer({
             />
           </Field>
 
-          <Field label="Time to eat" hint="A place only counts as open if it stays open this long after you arrive.">
+          <Field
+            label={mode === "date" ? "Time there" : "Time to eat"}
+            hint={
+              mode === "date"
+                ? "For places without a duration of their own. A place only counts as open if it stays open this long after you arrive."
+                : "A place only counts as open if it stays open this long after you arrive."
+            }
+          >
             <Segmented
               options={STAY_OPTIONS.map((m) => ({ value: m, label: m === 0 ? "Any" : `${m}m` }))}
               value={filters.stay}
@@ -87,7 +101,33 @@ export function FiltersDrawer({
             />
           </Field>
 
-          <Field
+          {mode === "date" && (
+            <>
+              <Field label="Setting" hint="Places and ideas that don't say are hidden while one is selected.">
+                <Segmented<SettingFilter>
+                  options={[
+                    { value: "any", label: "Any" },
+                    { value: "indoor", label: "Indoor" },
+                    { value: "outdoor", label: "Outdoor" },
+                  ]}
+                  value={filters.setting}
+                  onChange={(setting) => set({ setting })}
+                />
+              </Field>
+              <Field label="Booking">
+                <Segmented
+                  options={[
+                    { value: false, label: "All" },
+                    { value: true, label: "No booking needed" },
+                  ]}
+                  value={filters.noBooking}
+                  onChange={(noBooking) => set({ noBooking })}
+                />
+              </Field>
+            </>
+          )}
+
+          {mode === "food" && (<Field
             label="Price"
             hint="Places at any of the selected levels. Places with no price are hidden while one is selected."
           >
@@ -106,9 +146,10 @@ export function FiltersDrawer({
               ))}
             </div>
           </Field>
+          )}
 
           {tags.length > 0 && (
-            <Field label="Tags" hint="Places with any of the selected tags.">
+            <Field label="Tags" hint={mode === "date" ? "Places with any of the selected tags. Ideas have no tags, so they are hidden." : "Places with any of the selected tags."}>
               <TagPicker
                 tags={tags}
                 isSelected={(id) => filters.tags.includes(id)}

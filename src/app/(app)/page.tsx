@@ -4,7 +4,7 @@ import { Suspense } from "react"
 import { SplashScreen } from "@/components/receipt/splash-screen"
 import { MapShell } from "@/components/map/map-shell"
 import { getMember } from "@/lib/auth"
-import { getAnchors, getPeople, getPlaces, getTags } from "@/lib/places/queries"
+import { getAnchors, getIdeas, getPeople, getPlaces, getTags } from "@/lib/places/queries"
 
 // Each segment needs its own <Suspense> around request-time data (Cache
 // Components validates segments independently).
@@ -21,13 +21,14 @@ async function PlacesMap() {
   await connection()
   const member = await getMember()
   if (!member) redirect("/login") // layout shows "not set up" for non-members anyway
-  const [places, tags, anchors, people] = await Promise.all([
+  const [places, ideas, tags, anchors, people] = await Promise.all([
     getPlaces(),
+    getIdeas(),
     getTags(),
     getAnchors(),
     getPeople(),
   ])
   return (
-    <MapShell places={places} tags={tags} anchors={anchors} people={people} userId={member.userId} />
+    <MapShell places={places} ideas={ideas} tags={tags} anchors={anchors} people={people} userId={member.userId} />
   )
 }

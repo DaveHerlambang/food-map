@@ -11,6 +11,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer"
 import { addManualPlace, followGoogleHours, setPlaceHours } from "@/lib/actions/places"
+import type { MapMode } from "@/lib/date-mode"
 import type { LatLng } from "@/lib/geo"
 import type { Place } from "@/lib/places/types"
 import { HoursEditor } from "./hours-editor"
@@ -91,7 +92,13 @@ function FollowGoogle({ placeId, onDone }: { placeId: string; onDone: () => void
   )
 }
 
-export type NewPlace = { name: string } & LatLng
+export type NewPlace = {
+  name: string
+  /** the list it is added to */
+  mode: MapMode
+  /** the idea it is for, if any */
+  ideaId: string | null
+} & LatLng
 
 /** Last step of adding a place by hand: its hours, or skip. */
 export function NewPlaceHoursDrawer({

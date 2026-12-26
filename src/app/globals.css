@@ -33,6 +33,7 @@
   --color-gold: var(--gold);
   --color-glyph-food: var(--glyph-food);
   --color-glyph-sweet: var(--glyph-sweet);
+  --color-glyph-activity: var(--glyph-activity);
   --color-heart-empty: var(--heart-empty);
   --color-note: var(--note);
 
@@ -161,6 +162,7 @@
   --gold: #ffc93c; /* the VISITED banner */
   --glyph-food: #f07aae; /* a blip's symbol: food */
   --glyph-sweet: #b89cff; /* drinks and desserts */
+  --glyph-activity: #ffc93c; /* activities (Date mode) */
   --heart-empty: #8a90ac; /* an unrated heart: 4.4:1 on the panel */
   --note: #e3e6f3; /* a review's note */
   /* the made-up map behind the sign-in card (Vice Night) */
@@ -235,6 +237,13 @@
   margin-top: -1px;
   background: conic-gradient(from -45deg at bottom, var(--pin-body, var(--paper)) 90deg, #0000 0) 0 0 / 10px 100%
     repeat-x;
+}
+/* Date mode: an activity is a ticket, not a receipt. A notch is punched out of
+   both sides at --notch-y. */
+@utility ticket {
+  mask:
+    radial-gradient(circle var(--notch-r, 4px) at 0 var(--notch-y, 50%), #0000 94%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch-r, 4px) at 100% var(--notch-y, 50%), #0000 94%, #000) right / 51% 100% no-repeat;
 }
 @utility zigzag-bottom {
   height: 10px;

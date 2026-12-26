@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { describe, test } from "node:test"
-import { blipGlyph, isSweetOrDrink } from "./blip-glyph.ts"
+import { activityGlyph, blipGlyph, isSweetOrDrink } from "./blip-glyph.ts"
 
 describe("blipGlyph", () => {
   test("picks from the tag names, any case", () => {
@@ -71,5 +71,21 @@ describe("blipGlyph", () => {
     assert.equal(isSweetOrDrink("coffee"), true)
     assert.equal(isSweetOrDrink("dessert"), true)
     assert.equal(isSweetOrDrink("noodles"), false)
+  })
+})
+
+describe("activityGlyph", () => {
+  test("tags first, then Google's type, else a ticket", () => {
+    assert.equal(activityGlyph(["museum"]), "museum")
+    assert.equal(activityGlyph(["picnic"]), "park")
+    assert.equal(activityGlyph([], "movie_theater"), "cinema")
+    assert.equal(activityGlyph(["workshop"], "art_gallery"), "workshop")
+    assert.equal(activityGlyph(["cozy"], "shopping_mall"), "shopping")
+    assert.equal(activityGlyph(["cozy"], null), "ticket")
+  })
+
+  test("words only match whole: a parking lot is not a park", () => {
+    assert.equal(activityGlyph([], "parking"), "ticket")
+    assert.equal(activityGlyph([], "amusement_park"), "arcade")
   })
 })

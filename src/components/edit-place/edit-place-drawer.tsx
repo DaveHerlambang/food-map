@@ -9,10 +9,12 @@ import { Button } from "@/components/ui/button"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import { Input } from "@/components/ui/input"
 import { TagPicker } from "@/components/tags/tag-picker"
+import { DetailFields } from "@/components/date/detail-fields"
+import { showInOf, type DateDetails } from "@/lib/date-mode"
 import { createTag, deletePlace, updatePlace } from "@/lib/actions/places"
-import type { Place, PlaceStatus, Tag } from "@/lib/places/types"
+import type { Place, PlaceStatus, ShowIn, Tag } from "@/lib/places/types"
 import { dollars, formatPriceRange } from "@/lib/price"
-import { CATEGORY_LABELS, TAG_CATEGORIES, type TagCategory } from "@/lib/tag-categories"
+import { categoriesFor, CATEGORY_LABELS, type TagCategory } from "@/lib/tag-categories"
 
 export function EditPlaceDrawer({
   place,
@@ -30,7 +32,7 @@ export function EditPlaceDrawer({
   onOpenChange: (open: boolean) => void
   onDeleted: () => void
   /** after a successful save; `visited` when this save marked it visited */
-  onSaved?: (saved: { visited: boolean; rated: boolean }) => void
+  onSaved?: (saved: { visited: boolean; rated: boolean; showIn: ShowIn }) => void
 }) {
   return (
     <Drawer open={open} onOpenChange={onOpenChange} showSwipeHandle>
@@ -68,7 +70,7 @@ function EditForm({
   userId: string
   onDone: () => void
   onDeleted: () => void
-  onSaved?: (saved: { visited: boolean; rated: boolean }) => void
+  onSaved?: (saved: { visited: boolean; rated: boolean; showIn: ShowIn }) => void
 }) {
   const [status, setStatus] = useState<PlaceStatus>(place.status)
   const mine = place.reviews.find((r) => r.userId === userId)
@@ -76,6 +78,13 @@ function EditForm({
   const [tagIds, setTagIds] = useState(() => new Set(place.tags.map((t) => t.id)))
   const [rating, setRating] = useState<number | null>(mine?.rating ?? null)
   const [price, setPrice] = useState<number | null>(place.priceManual) // null = AUTO (Google's)
+  const [showIn, setShowIn] = useState<ShowIn>(showInOf(place))
+  const [details, setDetails] = useState<DateDetails>({
+    durationMin: place.durationMin,
+    setting: place.setting,
+    estCost: place.estCost,
+    bookAhead: place.bookAhead,
+  })
   const [extraTags, setExtraTags] = useState<Tag[]>([]) // created in this session
   const [newTag, setNewTag] = useState("")
   const [newCategory, setNewCategory] = useState<TagCategory>("other")
@@ -84,7 +93,11 @@ function EditForm({
   const [saving, startSaving] = useTransition()
   const [tagging, startTagging] = useTransition()
 
-  const tags = [...allTags, ...extraTags.filter((t) => !allTags.some((a) => a.id === t.id))]
+  // each list has its own kinds of tags; one that is on the place always shows
+  const categories = categoriesFor(showIn)
+  const tags = [...allTags, ...extraTags.filter((t) => !allTags.some((a) => a.id === t.id))].filter(
+    (t) => categories.includes(t.category) || tagIds.has(t.id),
+  )
 
   // What AUTO resolves to, so choosing it is an informed choice.
   const googlePrice = [dollars(place.priceGoogleLevel), place.priceRange ? formatPriceRange(place.priceRange) : null]
@@ -122,10 +135,12 @@ function EditForm({
         rating,
         note,
         price,
+        showIn,
+        details,
       })
       if (!result.ok) return setError(result.error)
       onDone()
-      onSaved?.({ visited: place.status !== "visited" && status === "visited", rated: rating !== null })
+      onSaved?.({ visited: place.status !== "visited" && status === "visited", rated: rating !== null, showIn })
     })
   }
 
@@ -147,6 +162,27 @@ function EditForm({
 
       <div className="flex max-h-[70dvh] flex-col gap-4 overflow-y-auto p-4">
         <Rule />
+        <section className="flex flex-col gap-2">
+          <SectionLabel>Show in</SectionLabel>
+          <div role="group" aria-label="Show in" className="grid grid-cols-3 gap-1.5">
+            {(["food", "date", "both"] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={showIn === s}
+                onClick={() => {
+                  setShowIn(s)
+                  // a new tag's category has to be one this list has
+                  if (!categoriesFor(s).includes(newCategory)) setNewCategory("other")
+                }}
+                className={cn(toggle, "h-11", showIn === s ? on : off)}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        </section>
+
         <section className="flex flex-col gap-2">
           <SectionLabel>Status</SectionLabel>
           <div className="grid grid-cols-2 gap-1.5">
@@ -194,6 +230,9 @@ function EditForm({
           </section>
         )}
 
+        {showIn !== "food" && <DetailFields value={details} onChange={setDetails} booking />}
+
+        {showIn !== "date" && (
         <section className="flex flex-col gap-2">
           <SectionLabel>Price</SectionLabel>
           <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Price">
@@ -214,6 +253,7 @@ function EditForm({
             AUTO follows Google: {googlePrice || "no price listed"}.
           </p>
         </section>
+        )}
 
         <section className="flex flex-col gap-2">
           <SectionLabel>Tags</SectionLabel>
@@ -245,7 +285,7 @@ function EditForm({
           </div>
           <div className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label="Category of the new tag">
             <span className="mr-1 text-[11px] font-bold tracking-[0.14em] text-ink-muted">NEW TAG IN</span>
-            {TAG_CATEGORIES.map((c) => (
+            {categories.map((c) => (
               <button
                 key={c}
                 type="button"
@@ -271,7 +311,7 @@ function EditForm({
             rows={3}
             maxLength={2000}
             aria-label="Your note"
-            placeholder="e.g. heard the duck here is great"
+            placeholder={showIn === "date" ? "e.g. go before the evening crowd" : "e.g. heard the duck here is great"}
             className="w-full rounded-sm border-[1.5px] border-ink bg-transparent px-2.5 py-2 text-base outline-none placeholder:text-ink-muted focus-visible:ring-3 focus-visible:ring-ink/30"
           />
         </section>

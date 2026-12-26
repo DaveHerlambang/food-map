@@ -1,6 +1,8 @@
-import type { Filters } from "@/lib/filters"
-import { estimateTrip, type LatLng, type Trip } from "@/lib/geo"
-import { getOpenState, minuteOfWeek, type OpenState } from "@/lib/hours"
+// Relative imports with their extension: unit-tested with `node --test`.
+import { inMode, settingMatches, type MapMode } from "../date-mode.ts"
+import type { Filters } from "../filters.ts"
+import { estimateTrip, type LatLng, type Trip } from "../geo.ts"
+import { getOpenState, minuteOfWeek, type OpenState } from "../hours.ts"
 import type { Place } from "./types"
 
 /** A place plus everything derived for the current time/origin/filters. */
@@ -10,6 +12,8 @@ export type Pin = {
   t: number
   /** open state at arrival */
   state: OpenState
+  /** minutes the place says you need, when that is what `fits` went by (Date mode) */
+  needs: number | null
   /** open for the whole stay after arrival */
   fits: boolean
   /** passes the status + tag filters */
@@ -29,19 +33,23 @@ function closureOf(businessStatus: string | null): Pin["closure"] {
 }
 
 /**
- * Open state of every food place *when you'd arrive*: target time + rough
- * travel time from the origin (when known).
+ * Open state of every place in the current list *when you'd arrive*: target time + rough
+ * travel time from the origin (when known). In Date mode a place's own
+ * duration, when it has one, replaces the filters' stay.
  */
 export function computePins(
   places: Place[],
   targetMs: number,
   origin: LatLng | null,
-  filters: Pick<Filters, "stay" | "status" | "tags" | "price">,
+  filters: Pick<Filters, "stay" | "status" | "tags" | "price" | "setting" | "noBooking">,
+  mode: MapMode = "food",
 ): Pin[] {
-  const soon = Math.max(60, filters.stay) // amber = closes within the hour or before you'd finish
   return places
-    .filter((p) => p.kind === "food")
+    .filter((p) => inMode(p, mode))
     .map((place) => {
+      const needs = mode === "date" ? place.durationMin : null
+      const stay = needs ?? filters.stay
+      const soon = Math.max(60, stay) // amber = closes within the hour or before you'd finish
       const trip = origin ? estimateTrip(origin, place) : null
       const arrival = new Date(targetMs + (trip ? trip.minutes * 60_000 : 0))
       const t = minuteOfWeek(arrival, place.timeZone)
@@ -51,15 +59,17 @@ export function computePins(
         : getOpenState(place.hours, t, soon)
       const fits =
         (state.status === "open" || state.status === "closing") &&
-        state.minutesLeft >= Math.max(filters.stay, 1)
+        state.minutesLeft >= Math.max(stay, 1)
       const matches =
         (filters.status === "all" || place.status === filters.status) &&
         (filters.tags.length === 0 || place.tags.some((tag) => filters.tags.includes(tag.id))) &&
         // places with no price at all can't match a price filter
         (filters.price.length === 0 ||
-          (place.priceLevel !== null && filters.price.includes(place.priceLevel)))
+          (place.priceLevel !== null && filters.price.includes(place.priceLevel))) &&
+        (mode === "food" ||
+          (settingMatches(place.setting, filters.setting) && !(filters.noBooking && place.bookAhead)))
       const tinted = place.tags.some((tag) => tag.tintsPin)
-      return { place, t, state, fits, matches, trip, arrival, closure, tinted }
+      return { place, t, state, needs, fits, matches, trip, arrival, closure, tinted }
     })
 }
 

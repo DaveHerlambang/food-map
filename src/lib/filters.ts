@@ -18,6 +18,8 @@ export type TimeChoice =
 
 export type StatusFilter = "all" | "wishlist" | "visited"
 
+export type SettingFilter = "any" | "indoor" | "outdoor"
+
 export type Filters = {
   time: TimeChoice
   /** where distances are measured from: GPS, or a saved location (anchor id) */
@@ -28,6 +30,10 @@ export type Filters = {
   tags: number[]
   /** price levels to show ($ = 1 … $$$$ = 4); empty = any */
   price: number[]
+  /** Date mode only */
+  setting: SettingFilter
+  /** Date mode only: leave out what has to be booked */
+  noBooking: boolean
 }
 
 export const PRICE_LEVELS = [1, 2, 3, 4] as const
@@ -40,6 +46,16 @@ export const DEFAULT_FILTERS: Filters = {
   status: "all",
   tags: [],
   price: [],
+  setting: "any",
+  noBooking: false,
+}
+
+/**
+ * The filters to start with in the other list: when, from where and for how
+ * long carry over; what only makes sense in one list (tags, price…) starts empty.
+ */
+export function filtersForSwitch(f: Filters): Filters {
+  return { ...DEFAULT_FILTERS, time: f.time, from: f.from, stay: f.stay, openOnly: f.openOnly }
 }
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -127,6 +143,10 @@ export function parseFilters(params: URLSearchParams): Filters {
     ),
   ].sort((a, b) => a - b)
 
+  const setting = params.get("setting")
+  if (setting === "indoor" || setting === "outdoor") f.setting = setting
+  f.noBooking = params.get("nobook") === "1"
+
   return f
 }
 
@@ -141,6 +161,8 @@ export function serializeFilters(f: Filters): string {
   if (f.status !== "all") p.set("status", f.status)
   if (f.tags.length) p.set("tags", f.tags.join(","))
   if (f.price.length) p.set("price", f.price.join(","))
+  if (f.setting !== "any") p.set("setting", f.setting)
+  if (f.noBooking) p.set("nobook", "1")
   return p.toString()
 }
 
@@ -151,6 +173,8 @@ export function activeFilterCount(f: Filters): number {
     Number(f.openOnly) +
     Number(f.status !== "all") +
     Number(f.tags.length > 0) +
-    Number(f.price.length > 0)
+    Number(f.price.length > 0) +
+    Number(f.setting !== "any") +
+    Number(f.noBooking)
   )
 }

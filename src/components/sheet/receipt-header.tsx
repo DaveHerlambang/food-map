@@ -5,17 +5,24 @@ import { cn } from "cn"
 import { TimeChips } from "@/components/filters/time-chips"
 import { Leader, Mark, Rule } from "@/components/receipt/receipt"
 import { Button } from "@/components/ui/button"
+import { MODE_LABELS } from "@/components/map/mode-tabs"
+import type { MapMode } from "@/lib/date-mode"
 import type { TimeChoice } from "@/lib/filters"
 import { receiptDate, receiptKm } from "@/lib/places/format"
 import type { Pin } from "@/lib/places/pins"
 
+/** "FOOD MAP" or "DATE MAP": the store's name at the top of the receipt. */
+export const mapTitle = (mode: MapMode) => `${MODE_LABELS[mode]} MAP`
+
 /** Store name + the date/stay line. Printed at the top of the receipt. */
 export function ReceiptTitle({
+  mode,
   target,
   time,
   stay,
   className,
 }: {
+  mode: MapMode
   target: Date | null
   time: TimeChoice
   stay: number
@@ -24,7 +31,7 @@ export function ReceiptTitle({
   const dateLine = target ? receiptDate(target) : "…"
   return (
     <div className={cn("text-center", className)}>
-      <p className="text-[15px] font-bold tracking-[0.14em]">FOOD MAP</p>
+      <p className="text-[15px] font-bold tracking-[0.14em]">{mapTitle(mode)}</p>
       <p className="text-[11px] text-ink-muted">
         {time.kind === "now" ? "NOW · " : ""}
         {dateLine} · STAY {stay === 0 ? "ANY" : `${stay} MIN`}
@@ -73,6 +80,7 @@ export function CollapsedBar({
  * so the sheet's resting height stays small and the map stays big.
  */
 export function ReceiptHeader({
+  mode,
   showTitle,
   target,
   label,
@@ -89,6 +97,7 @@ export function ReceiptHeader({
   onFilters,
   onAdd,
 }: {
+  mode: MapMode
   showTitle: boolean
   target: Date | null
   label: string
@@ -109,7 +118,7 @@ export function ReceiptHeader({
     <div className="flex flex-col gap-2.5 pb-3">
       {showTitle && (
         <>
-          <ReceiptTitle target={target} time={time} stay={stay} />
+          <ReceiptTitle mode={mode} target={target} time={time} stay={stay} />
           <Rule />
         </>
       )}
@@ -157,7 +166,7 @@ export function ReceiptHeader({
         <Button
           variant="outline"
           onClick={onAdd}
-          aria-label="Add a place"
+          aria-label={mode === "date" ? "Add a place or an idea" : "Add a place"}
           className="size-12 [&_svg:not([class*='size-'])]:size-5"
         >
           <Plus />

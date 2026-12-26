@@ -81,14 +81,16 @@ describe("URL round-trip", () => {
       status: "visited",
       tags: [1, 4],
       price: [2, 3],
+      setting: "indoor",
+      noBooking: true,
     }
     assert.deepEqual(parseFilters(new URLSearchParams(serializeFilters(f))), f)
-    assert.equal(activeFilterCount(f), 5)
+    assert.equal(activeFilterCount(f), 7)
   })
 
   test("garbage in the URL is ignored", () => {
     const f = parseFilters(
-      new URLSearchParams("at=25:99&from=x&stay=7&status=nope&tags=a,-1,3&price=0,5,x,2"),
+      new URLSearchParams("at=25:99&from=x&stay=7&status=nope&tags=a,-1,3&price=0,5,x,2&setting=roof&nobook=yes"),
     )
     assert.deepEqual(f, { ...DEFAULT_FILTERS, tags: [3], price: [2] })
   })

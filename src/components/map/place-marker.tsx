@@ -22,6 +22,9 @@ import type { Pin } from "@/lib/places/pins"
  *   │ ✓ VISITED       │  footer: visited (check) or wishlist (bookmark)
  *   └╲╱╲╱╲╱╲╱╲╱╲╱╲╱╲╱┘  torn bottom, same color as the body
  *
+ * An activity (Date mode) is a ticket instead: notched at the tear line under
+ * the header, with a straight bottom edge. It takes the same room.
+ *
  * Closed and unknown pins are muted whatever their tags: no header color, no
  * shadow ("CLOSED", or a dashed outline and "HOURS ?"). Long names are cut
  * with "…". Distance lives in the list.
@@ -60,6 +63,7 @@ export function PlaceMarker({
   const [left, right] = pinHeader(state)
   const visited = place.status === "visited"
   const small = compact && !selected
+  const ticket = place.kind === "activity"
   const VisitIcon = visited ? Check : Bookmark
   // the body and its torn edge share one color
   const body = { "--pin-body": dim ? "var(--chrome)" : tinted ? "var(--tint)" : "var(--paper)" } as CSSProperties
@@ -92,6 +96,8 @@ export function PlaceMarker({
             // kept tight: a wide blur under the teeth reads as a grey band
             !dim && "drop-shadow-[0_2px_3px_rgba(0,0,0,0.45)]",
             selected && "scale-110",
+            // round a ticket the ring goes here: on the paper the notches would cut it
+            selected && ticket && "shadow-[0_0_0_2px_var(--chrome),0_0_0_4px_var(--chrome-fg)]",
           )}
         >
           <span
@@ -102,7 +108,8 @@ export function PlaceMarker({
               small ? "min-w-[5rem] px-[2px] pt-[2px]" : "min-w-[5.5rem] px-[3px] pt-[3px]",
               dim && "outline-1 -outline-offset-1 outline-pin-dim-border",
               state.status === "unknown" && "outline-dashed",
-              selected && "shadow-[0_0_0_2px_var(--chrome),0_0_0_4px_var(--chrome-fg)]",
+              ticket && (small ? "ticket pb-[5px] [--notch-y:20px]" : "ticket pb-[6px] [--notch-y:23px]"),
+              selected && !ticket && "shadow-[0_0_0_2px_var(--chrome),0_0_0_4px_var(--chrome-fg)]",
             )}
           >
             <span
@@ -120,6 +127,7 @@ export function PlaceMarker({
                 "flex min-w-0 items-center gap-1 uppercase tracking-[0.05em]",
                 small ? "px-[3px] pt-1 pb-[2px] text-[11px]" : "px-1 pt-[5px] pb-[3px] text-[11px]",
                 dim ? "font-medium text-pin-dim" : "font-bold text-ink",
+                ticket && cn(small ? "mx-[3px] px-0" : "mx-1 px-0", "border-t border-dashed", dim ? "border-pin-dim-border" : "border-ink/45"),
               )}
             >
               {small && <VisitIcon aria-hidden className="size-2.5 shrink-0" strokeWidth={3.5} />}
@@ -137,7 +145,7 @@ export function PlaceMarker({
               </span>
             )}
           </span>
-          <span aria-hidden className="zigzag-pin" />
+          {!ticket && <span aria-hidden className="zigzag-pin" />}
         </span>
       </span>
     </AdvancedMarker>

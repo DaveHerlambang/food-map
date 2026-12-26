@@ -19,6 +19,16 @@ export const GLYPHS: Record<BlipGlyph, string> = {
   coffee: "M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M12 3v3",
   drinks: "M6 4h12l-2 17H8zM7 9h10M14 4l2-3",
   dessert: "M7 10a5 5 0 0 1 10 0M6 10h12l-6 11z",
+  museum: "M3 21h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2.5l9 5.5H3z",
+  cinema: "M4 9h16v11H4zM4 9l1-4 15-1.5V7.5L4 9M9 4.6l2 3.6M14.5 4l2 3.6M10.5 12.5v4l3.5-2z",
+  park: "M12 22v-5M12 2l5 6h-3l4 5h-3l3 4H6l3-4H6l4-5H7z",
+  workshop: "M8 3h8M9 3c0 4-4 5-4 10 0 4 3 8 7 8s7-4 7-8c0-5-4-6-4-10M5.5 11h13",
+  karaoke: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v3",
+  arcade: "M12 12V7M12 2.5a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4zM5 12h14v8H5zM8.5 16h.01M15.5 16h.01",
+  sport: "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM5.6 5.6c3.6 3.6 3.6 9.2 0 12.8M18.4 5.6c-3.6 3.6-3.6 9.2 0 12.8",
+  beach: "M3 11a9 8 0 0 1 18 0zM12 11v9M12 3v-1M4 21c1.6-1.4 3.2-1.4 4.8 0s3.2 1.4 4.8 0 3.2-1.4 4.8 0",
+  shopping: "M5 8h14l1 13H4zM8.5 11V7a3.5 3.5 0 0 1 7 0v4",
+  ticket: "M3 7h18v3.5a2 2 0 0 0 0 3V17H3v-3.5a2 2 0 0 0 0-3zM14 7v2M14 11v2M14 15v2",
 }
 
 /** A plump heart (24 grid), the one heart shape of the theme. */
